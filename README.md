@@ -24,8 +24,8 @@ client, ask it to find, read, change or delete that note.
 It is written in Go and consists of a single executable with an embedded
 **SQLite** database: there is nothing else to install.
 
-> **Status:** early development. The local core works; there is no packaged
-> release yet.
+> **Status:** early development. The MCP service and the web interface work;
+> there is no published release yet.
 
 ## Features
 
@@ -34,10 +34,14 @@ It is written in Go and consists of a single executable with an embedded
 - several users, each with access to their own notes only;
 - one personal token per client, optionally read-only or with an expiry date,
   revocable at any time; only its hash is stored;
-- log of every change to notes, users and tokens.
+- web interface, in English and Italian, to write and search notes, restore them
+  from the trash and manage tokens;
+- the last 20 versions of each note, restorable from the web interface;
+- user registration, open or subject to approval by an administrator;
+- log of every change to notes, users and tokens;
+- backup while the service is running, export and import.
 
-Planned: web interface, user registration, `.deb` package, PostgreSQL and
-MariaDB, Docker Compose.
+Planned: PostgreSQL and MariaDB, Docker Compose.
 
 ## Quick start
 
@@ -50,18 +54,17 @@ make build
 cp config.example.yaml config.yaml
 ```
 
-Create a user and a token for your client. The token is shown only once:
+Create the first administrator and start the service:
 
 ```bash
 ./bin/scribidea user add anna --admin
-./bin/scribidea token create anna claude-code
-```
-
-Start the service:
-
-```bash
+./bin/scribidea user password anna
 ./bin/scribidea serve
 ```
+
+Open <http://127.0.0.1:8081>, sign in and create a token for your client from
+the *Tokens* page. The token is shown only once. The same can be done from the
+terminal with `./bin/scribidea token create anna claude-code`.
 
 Connect Claude Code, replacing `<token>`:
 
@@ -72,6 +75,9 @@ claude mcp add --transport http --scope user scribidea http://127.0.0.1:8080/mcp
 
 Other MCP clients need the same address and the same `Authorization` header.
 
+On Debian and Ubuntu you can build a package with `make deb` and install the
+file for your architecture from `dist/`. It includes a systemd service.
+
 Commands, configuration and tools are described in the
 [reference](docs/reference.md).
 
@@ -81,11 +87,15 @@ The service listens on `127.0.0.1` and does not provide HTTPS. To reach it from
 other machines use a VPN or a reverse proxy with HTTPS. Notes are stored
 unencrypted: protect the disk and the backups.
 
+Administrators can read the notes of other users, but not change them. Every
+access is recorded in the log, and the owner sees it on their *Account* page.
+
 ## Development
 
 ```bash
 make check   # go vet, gofmt and tests
 make linux   # Linux executables for amd64 and arm64, in dist/
+make deb     # .deb packages, in dist/
 ```
 
 ## License

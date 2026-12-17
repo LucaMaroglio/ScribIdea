@@ -8,13 +8,21 @@
 |---|---|
 | `scribidea serve` | Avvia il servizio |
 | `scribidea user add <utente>` | Crea un utente attivo. Opzioni: `--admin`, `--name`, `--email` |
+| `scribidea user list` | Elenca gli utenti con stato e numero di note |
+| `scribidea user password <utente>` | Imposta la password per l'interfaccia web e chiude le sessioni web dell'utente. La legge dal terminale o dallo standard input |
 | `scribidea token create <utente> <client>` | Crea un token e lo mostra una sola volta. Opzioni: `--read-only`, `--expires 90d` |
 | `scribidea token list <utente>` | Elenca i token con id, stato e ultimo utilizzo |
 | `scribidea token revoke <id token>` | Revoca un token, con effetto immediato |
+| `scribidea backup` | Copia il database nella cartella dei backup e mostra il percorso della copia |
+| `scribidea export <file>` | Scrive tutti i dati in righe JSON. Password e token sono presenti solo come hash |
+| `scribidea import <file>` | Carica un'esportazione in un database senza utenti |
 | `scribidea version` | Mostra la versione |
 
 I comandi si possono usare con il servizio in funzione. Ognuno aggiorna, se
 necessario, lo schema del database.
+
+Con il pacchetto `.deb` i comandi vanno eseguiti come utente del servizio, per
+esempio `sudo -u scribidea scribidea user list`.
 
 ## Configurazione
 
@@ -25,13 +33,50 @@ Il file è quello indicato con `--config`, altrimenti `SCRIBIDEA_CONFIG`,
 |---|---|---|
 | `server.listen` | `127.0.0.1:8080` | Indirizzo e porta di ascolto |
 | `server.allowed_hosts` | vuoto | Nomi host accettati oltre a localhost, senza porta. Dietro un reverse proxy va aggiunto il dominio pubblico |
+| `server.behind_proxy` | `false` | Da impostare a `true` dietro un reverse proxy HTTPS: l'indirizzo del client si ricava da `X-Forwarded-For` e il cookie di sessione viaggia solo su HTTPS |
+| `server.requests_per_minute` | `120` | Limite per ogni token; 0 per nessun limite. Oltre, stato 429 |
+| `web.enabled` | `true` | Attiva l'interfaccia web |
+| `web.listen` | `127.0.0.1:8081` | Indirizzo e porta dell'interfaccia web |
+| `registration.mode` | `approval` | `approval` (su approvazione) o `open` (aperta). Valore iniziale: prevale la scelta fatta nell'interfaccia web |
 | `database.driver` | `sqlite` | Per ora solo `sqlite` |
 | `database.dsn` | obbligatorio | File del database. I percorsi relativi partono dalla cartella del file di configurazione |
 | `notes.max_content_bytes` | `102400` | Dimensione massima di una nota |
+| `notes.max_per_user` | `10000` | Numero massimo di note per utente, cestino compreso; 0 per nessun limite |
+| `backup.dir` | `backups` | Cartella dei backup. I percorsi relativi partono dalla cartella del file di configurazione |
 | `log.level` | `info` | `debug`, `info`, `warn` o `error` |
 
 Le richieste con `Host` o `Origin` sconosciuti ricevono lo stato 403; quelle
 senza un token valido lo stato 401.
+
+## Interfaccia web
+
+Ogni utente gestisce le proprie note, il cestino, i token e la password. Gli
+amministratori hanno anche queste pagine:
+
+- **Stato**: versione, numero di utenti e note, ultime chiamate MCP, modalità di
+  registrazione e backup;
+- **Utenti**: creare, approvare, bloccare, eliminare e ripristinare utenti,
+  reimpostare password, revocare token e leggere le note;
+- **Registro**: tutte le operazioni registrate.
+
+Il blocco di un utente interrompe subito le sue sessioni web e i suoi token.
+L'eliminazione di un utente si può annullare, finché non lo si elimina per
+sempre insieme alle sue note.
+
+L'interfaccia è in italiano o in inglese, secondo la lingua del browser. Le
+sessioni durano 7 giorni. L'accesso è limitato a 10 tentativi ogni 10 minuti per
+ciascun indirizzo, la registrazione a 5 ogni ora.
+
+## Backup e ripristino
+
+Per ripristinare un backup: arrestare il servizio, rimuovere il file del
+database insieme ai file `-wal` e `-shm` accanto a esso, se presenti, e copiare
+il backup al suo posto. La copia deve appartenere all'utente che esegue il
+servizio. I backup vecchi non vengono eliminati automaticamente.
+
+Con il pacchetto `.deb` dati e backup sono in `/var/lib/scribidea` e la
+configurazione è `/etc/scribidea/config.yaml`. La rimozione del pacchetto, anche
+con `purge`, non elimina le note.
 
 ## Strumenti MCP
 
@@ -44,8 +89,8 @@ dal token.
 | `search_notes` | `query`, `limit` | Restituisce titoli ed estratti delle note con tutte le parole o, se non ce ne sono, con almeno una |
 | `list_notes` | `limit`, `offset`, `from`, `to` | Elenca le note dalla più recente. Le date si riferiscono alla creazione, estremi inclusi |
 | `get_note` | `id` | Restituisce il testo completo |
-| `update_note` | `id`, `content` e/o `title` | Sostituisce il testo o il titolo. La versione precedente non viene conservata |
-| `delete_note` | `id` | Cancella la nota. Resta nel database, ma non esiste ancora un comando per ripristinarla |
+| `update_note` | `id`, `content` e/o `title` | Sostituisce il testo o il titolo. Le ultime 20 versioni si possono ripristinare dall'interfaccia web |
+| `delete_note` | `id` | Sposta la nota nel cestino, da cui si può ripristinare nell'interfaccia web |
 
 `limit` vale 20 se non indicato, al massimo 100. I token in sola lettura vedono
 solo `search_notes`, `list_notes` e `get_note`.

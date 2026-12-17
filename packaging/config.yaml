@@ -1,0 +1,38 @@
+# ScribIdea configuration. After a change: sudo systemctl restart scribidea
+
+server:
+  # Keep the service on localhost; put a reverse proxy with HTTPS in front of
+  # it to reach it from other machines.
+  listen: 127.0.0.1:8080
+  # Host names accepted besides localhost, e.g. the public domain or VPN address.
+  allowed_hosts: []
+  # Set to true behind an HTTPS reverse proxy: the client address is then taken
+  # from X-Forwarded-For and the session cookie is sent over HTTPS only.
+  behind_proxy: false
+  # Limit for each token; 0 means no limit.
+  requests_per_minute: 120
+
+web:
+  enabled: true
+  # Management interface, on a separate address from the MCP endpoint.
+  listen: 127.0.0.1:8081
+
+registration:
+  # approval: an administrator accepts each new user; open: no approval.
+  # Initial value only: it can be changed in the web interface.
+  mode: approval
+
+database:
+  driver: sqlite
+  dsn: /var/lib/scribidea/scribidea.db
+
+notes:
+  max_content_bytes: 102400
+  # Notes for each user, trash included; 0 means no limit.
+  max_per_user: 10000
+
+backup:
+  dir: /var/lib/scribidea/backups
+
+log:
+  level: info # debug | info | warn | error

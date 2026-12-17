@@ -8,13 +8,21 @@
 |---|---|
 | `scribidea serve` | Starts the service |
 | `scribidea user add <username>` | Creates an active user. Options: `--admin`, `--name`, `--email` |
+| `scribidea user list` | Lists users with their status and number of notes |
+| `scribidea user password <username>` | Sets the password for the web interface and closes the user's web sessions. Reads it from the terminal or from standard input |
 | `scribidea token create <username> <client>` | Creates a token and prints it once. Options: `--read-only`, `--expires 90d` |
 | `scribidea token list <username>` | Lists tokens with their id, status and last use |
 | `scribidea token revoke <token id>` | Revokes a token, with immediate effect |
+| `scribidea backup` | Copies the database to the backup folder and prints the path of the copy |
+| `scribidea export <file>` | Writes all the data as JSON lines. Passwords and tokens are included as hashes only |
+| `scribidea import <file>` | Loads an export into a database without users |
 | `scribidea version` | Prints the version |
 
 Commands can be used while the service is running. Each of them updates the
 database schema if needed.
+
+With the `.deb` package, run the commands as the service user, for example
+`sudo -u scribidea scribidea user list`.
 
 ## Configuration
 
@@ -25,13 +33,49 @@ The file is the one given with `--config`, otherwise `SCRIBIDEA_CONFIG`,
 |---|---|---|
 | `server.listen` | `127.0.0.1:8080` | Listening address and port |
 | `server.allowed_hosts` | empty | Host names accepted besides localhost, without port. Behind a reverse proxy, add the public domain |
+| `server.behind_proxy` | `false` | Set to `true` behind an HTTPS reverse proxy: the client address comes from `X-Forwarded-For` and the session cookie is sent over HTTPS only |
+| `server.requests_per_minute` | `120` | Limit for each token; 0 means no limit. Beyond it, status 429 |
+| `web.enabled` | `true` | Enables the web interface |
+| `web.listen` | `127.0.0.1:8081` | Address and port of the web interface |
+| `registration.mode` | `approval` | `approval` or `open`. Initial value: the choice made in the web interface prevails |
 | `database.driver` | `sqlite` | Only `sqlite` for now |
 | `database.dsn` | required | Database file. Relative paths start from the folder of the configuration file |
 | `notes.max_content_bytes` | `102400` | Maximum size of a note |
+| `notes.max_per_user` | `10000` | Maximum number of notes for each user, trash included; 0 means no limit |
+| `backup.dir` | `backups` | Backup folder. Relative paths start from the folder of the configuration file |
 | `log.level` | `info` | `debug`, `info`, `warn` or `error` |
 
 Requests with an unknown `Host` or `Origin` get status 403; requests without a
 valid token get status 401.
+
+## Web interface
+
+Each user manages their own notes, trash, tokens and password. Administrators
+also have these pages:
+
+- **Status**: version, number of users and notes, latest MCP calls, registration
+  mode and backups;
+- **Users**: create, approve, block, delete and restore users, reset passwords,
+  revoke tokens and read notes;
+- **Log**: all recorded operations.
+
+Blocking a user immediately stops their web sessions and tokens. Deleting a user
+can be undone, until the user is deleted forever together with their notes.
+
+The interface is in Italian or English, depending on the browser language.
+Sessions last 7 days. Sign-in is limited to 10 attempts every 10 minutes for
+each address, registration to 5 every hour.
+
+## Backup and restore
+
+To restore a backup, stop the service, remove the database file together with
+the `-wal` and `-shm` files next to it, if present, and copy the backup in its
+place. The copy must belong to the user that runs the service. Old backups are
+not deleted automatically.
+
+With the `.deb` package, data and backups are in `/var/lib/scribidea` and the
+configuration is `/etc/scribidea/config.yaml`. Removing the package, even with
+`purge`, does not delete the notes.
 
 ## MCP tools
 
@@ -44,8 +88,8 @@ taken from the token.
 | `search_notes` | `query`, `limit` | Returns titles and excerpts of the notes with all the words or, if there are none, with at least one |
 | `list_notes` | `limit`, `offset`, `from`, `to` | Lists notes, newest first. Dates refer to creation and are inclusive |
 | `get_note` | `id` | Returns the full text |
-| `update_note` | `id`, `content` and/or `title` | Replaces the text or the title. The previous version is not kept |
-| `delete_note` | `id` | Deletes the note. It stays in the database, but there is no command to restore it yet |
+| `update_note` | `id`, `content` and/or `title` | Replaces the text or the title. The last 20 versions can be restored from the web interface |
+| `delete_note` | `id` | Moves the note to the trash, from which it can be restored in the web interface |
 
 `limit` is 20 by default and at most 100. Read-only tokens only see
 `search_notes`, `list_notes` and `get_note`.

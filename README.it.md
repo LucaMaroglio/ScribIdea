@@ -25,8 +25,8 @@ cercare, leggere, modificare o cancellare quella nota.
 È scritto in Go e consiste in un solo eseguibile con un database **SQLite**
 incorporato: non serve installare altro.
 
-> **Stato:** sviluppo iniziale. Il nucleo locale funziona; non esiste ancora un
-> pacchetto pronto da installare.
+> **Stato:** sviluppo iniziale. Il servizio MCP e l'interfaccia web funzionano;
+> non esiste ancora una versione pubblicata.
 
 ## Funzioni
 
@@ -36,10 +36,14 @@ incorporato: non serve installare altro.
 - più utenti, ciascuno con accesso solo alle proprie note;
 - un token personale per ogni client, anche in sola lettura o con scadenza,
   revocabile in qualsiasi momento; ne viene conservato solo l'hash;
-- registro di ogni modifica a note, utenti e token.
+- interfaccia web, in inglese e italiano, per scrivere e cercare note,
+  ripristinarle dal cestino e gestire i token;
+- le ultime 20 versioni di ogni nota, ripristinabili dall'interfaccia web;
+- registrazione degli utenti, aperta o con approvazione di un amministratore;
+- registro di ogni modifica a note, utenti e token;
+- backup con il servizio in funzione, esportazione e importazione.
 
-Previsti: interfaccia web, registrazione degli utenti, pacchetto `.deb`,
-PostgreSQL e MariaDB, Docker Compose.
+Previsti: PostgreSQL e MariaDB, Docker Compose.
 
 ## Avvio rapido
 
@@ -52,19 +56,17 @@ make build
 cp config.example.yaml config.yaml
 ```
 
-Creare un utente e un token per il proprio client. Il token viene mostrato una
-sola volta:
+Creare il primo amministratore e avviare il servizio:
 
 ```bash
 ./bin/scribidea user add anna --admin
-./bin/scribidea token create anna claude-code
-```
-
-Avviare il servizio:
-
-```bash
+./bin/scribidea user password anna
 ./bin/scribidea serve
 ```
+
+Aprire <http://127.0.0.1:8081>, accedere e creare un token per il proprio client
+dalla pagina *Token*. Il token viene mostrato una sola volta. In alternativa, da
+terminale: `./bin/scribidea token create anna claude-code`.
 
 Collegare Claude Code, sostituendo `<token>`:
 
@@ -76,6 +78,9 @@ claude mcp add --transport http --scope user scribidea http://127.0.0.1:8080/mcp
 Gli altri client MCP richiedono lo stesso indirizzo e la stessa intestazione
 `Authorization`.
 
+Su Debian e Ubuntu si può creare un pacchetto con `make deb` e installare da
+`dist/` il file per la propria architettura. Contiene anche il servizio systemd.
+
 Comandi, configurazione e strumenti sono descritti nel
 [riferimento](docs/it/riferimento.md).
 
@@ -85,11 +90,16 @@ Il servizio ascolta su `127.0.0.1` e non fornisce HTTPS. Per raggiungerlo da
 altre macchine occorre una VPN o un reverse proxy con HTTPS. Le note non sono
 cifrate: vanno protetti il disco e i backup.
 
+Gli amministratori possono leggere le note degli altri utenti, ma non
+modificarle. Ogni consultazione viene scritta nel registro e l'interessato la
+vede nella propria pagina *Account*.
+
 ## Sviluppo
 
 ```bash
 make check   # go vet, gofmt e test
 make linux   # eseguibili Linux per amd64 e arm64, in dist/
+make deb     # pacchetti .deb, in dist/
 ```
 
 ## Licenza
