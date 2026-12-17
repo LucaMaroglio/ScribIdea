@@ -76,7 +76,9 @@ claude mcp add --transport http --scope user scribidea http://127.0.0.1:8080/mcp
 Other MCP clients need the same address and the same `Authorization` header.
 
 On Debian and Ubuntu you can build a package with `make deb` and install the
-file for your architecture from `dist/`. It includes a systemd service.
+file for your architecture from `dist/`. It includes a systemd service and uses
+SQLite; the comments in `/etc/scribidea/config.yaml` explain how to change
+database.
 
 [packaging/compose](packaging/compose) contains two Compose files, with
 PostgreSQL and with MariaDB. The first lines of each explain how to start it.
@@ -87,8 +89,8 @@ Commands, configuration and tools are described in the
 ## Security
 
 The service listens on `127.0.0.1` and does not provide HTTPS. To reach it from
-other machines use a VPN or a reverse proxy with HTTPS. Notes are stored
-unencrypted: protect the disk and the backups.
+other machines use a [reverse proxy with HTTPS](docs/reference.md#reverse-proxy)
+or a VPN. Notes are stored unencrypted: protect the disk and the backups.
 
 Administrators can read the notes of other users, but not change them. Every
 access is recorded in the log, and the owner sees it on their *Account* page.

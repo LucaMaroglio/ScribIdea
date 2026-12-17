@@ -4,7 +4,9 @@ server:
   # Keep the service on localhost; put a reverse proxy with HTTPS in front of
   # it to reach it from other machines.
   listen: 127.0.0.1:8080
-  # Host names accepted besides localhost, e.g. the public domain or VPN address.
+  # Host names accepted besides localhost, for both MCP and the web interface.
+  # Behind a reverse proxy list the public names, without port, for example:
+  #   allowed_hosts: [mcp.example.com, console.example.com]
   allowed_hosts: []
   # Set to true behind an HTTPS reverse proxy: the client address is then taken
   # from X-Forwarded-For and the session cookie is sent over HTTPS only.
@@ -23,11 +25,44 @@ registration:
   mode: approval
 
 database:
-  # sqlite, postgres or mariadb. Examples of dsn for the last two:
-  #   postgres://scribidea:password@127.0.0.1/scribidea
-  #   scribidea:password@tcp(127.0.0.1:3306)/scribidea
+  # Choose ONE of the three databases. SQLite is the default and needs nothing
+  # else. To use PostgreSQL or MariaDB:
+  #   1. create an empty database and its user, as shown below;
+  #   2. put a "#" before the two SQLite lines (driver and dsn) and remove it
+  #      from the two lines of the chosen database, writing the real password;
+  #   3. sudo systemctl restart scribidea
+  #   4. create the first administrator: each database has its own users.
+  # If something is wrong the service does not start: journalctl -u scribidea
+  #
+  # To keep the data already in SQLite, export it before step 2, with the
+  # service stopped, and import it after step 2 instead of doing step 4:
+  #   sudo systemctl stop scribidea
+  #   sudo -u scribidea scribidea export /var/lib/scribidea/data.jsonl
+  #   sudo -u scribidea scribidea import /var/lib/scribidea/data.jsonl
+  #
+  # This file can be read by every user of this machine. Before writing a
+  # password in it:
+  #   sudo chown root:scribidea /etc/scribidea/config.yaml
+  #   sudo chmod 640 /etc/scribidea/config.yaml
+
+  # --- SQLite: the path of the file.
   driver: sqlite
   dsn: /var/lib/scribidea/scribidea.db
+
+  # --- PostgreSQL (tested with version 17). From "sudo -u postgres psql":
+  #   CREATE USER scribidea PASSWORD 'secret';
+  #   CREATE DATABASE scribidea OWNER scribidea;
+  # In the password, characters such as @ : / ? # % must be percent-encoded.
+  # driver: postgres
+  # dsn: "postgres://scribidea:secret@127.0.0.1:5432/scribidea"
+
+  # --- MariaDB (tested with versions 10.11, 11.4 and 11.8; MySQL is not
+  # supported). From "sudo mariadb":
+  #   CREATE DATABASE scribidea;
+  #   CREATE USER scribidea@localhost IDENTIFIED BY 'secret';
+  #   GRANT ALL PRIVILEGES ON scribidea.* TO scribidea@localhost;
+  # driver: mariadb
+  # dsn: "scribidea:secret@tcp(127.0.0.1:3306)/scribidea"
 
 notes:
   max_content_bytes: 102400

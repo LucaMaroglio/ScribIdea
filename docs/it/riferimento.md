@@ -59,7 +59,10 @@ senza un token valido lo stato 401.
 Il database deve esistere e l'utente deve potervi creare tabelle. Le variabili
 d'ambiente `SCRIBIDEA_DATABASE_DRIVER` e `SCRIBIDEA_DATABASE_DSN` prevalgono sul
 file, così la password può restarne fuori. Provato con PostgreSQL 17 e MariaDB
-11.4; MySQL non è supportato.
+10.11, 11.4 e 11.8; MySQL non è supportato.
+
+I commenti nel file di configurazione mostrano come creare il database e
+sostituire SQLite.
 
 La ricerca dà gli stessi risultati sui tre database, ma non sempre nello stesso
 ordine.
@@ -73,6 +76,32 @@ Per passare da un database a un altro:
 
 Si conservano utenti, password, token, note, versioni e registro. Le sessioni web
 no: gli utenti devono accedere di nuovo.
+
+## Reverse proxy
+
+Il servizio non fornisce HTTPS: per pubblicarlo su internet occorre un reverse
+proxy, lasciando le due porte su `127.0.0.1`. Per esempio, con
+[Caddy](https://caddyserver.com/), che ottiene da solo i certificati:
+
+```caddyfile
+mcp.example.com {
+	reverse_proxy 127.0.0.1:8080
+}
+
+console.example.com {
+	reverse_proxy 127.0.0.1:8081
+}
+```
+
+```yaml
+server:
+  allowed_hosts: [mcp.example.com, console.example.com]
+  behind_proxy: true
+```
+
+I client si collegano a `https://mcp.example.com/mcp`; gli utenti aprono
+`https://console.example.com`. Altri proxy devono conservare l'intestazione
+`Host` originale e indicare l'indirizzo del client in `X-Forwarded-For`.
 
 ## Interfaccia web
 

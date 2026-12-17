@@ -26,7 +26,10 @@ fi
 if [ -z "$2" ]; then
 	cat <<'MSG'
 
-ScribIdea is installed. Create the first administrator:
+ScribIdea is installed and uses SQLite. To use PostgreSQL or MariaDB instead,
+follow the comments in /etc/scribidea/config.yaml before going on.
+
+Create the first administrator:
 
   sudo -u scribidea scribidea user add <username> --admin
   sudo -u scribidea scribidea user password <username>

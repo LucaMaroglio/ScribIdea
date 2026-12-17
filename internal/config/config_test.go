@@ -35,8 +35,10 @@ func TestDefaultsAndRelativePath(t *testing.T) {
 }
 
 func TestExampleIsValid(t *testing.T) {
-	if _, err := Load("../../config.example.yaml"); err != nil {
-		t.Fatal(err)
+	for _, p := range []string{"../../config.example.yaml", "../../packaging/config.yaml"} {
+		if c, err := Load(p); err != nil || c.Database.Driver != "sqlite" {
+			t.Errorf("%s: %v %v", p, c, err)
+		}
 	}
 }
 

@@ -59,7 +59,10 @@ valid token get status 401.
 The database must exist and the user must be able to create tables in it. The
 environment variables `SCRIBIDEA_DATABASE_DRIVER` and `SCRIBIDEA_DATABASE_DSN`
 prevail over the file, so the password can be kept out of it. Tested with
-PostgreSQL 17 and MariaDB 11.4; MySQL is not supported.
+PostgreSQL 17 and MariaDB 10.11, 11.4 and 11.8; MySQL is not supported.
+
+The comments in the configuration file show how to create the database and
+replace SQLite.
 
 Search gives the same results on the three databases, but not always in the same
 order.
@@ -73,6 +76,32 @@ To move from one database to another:
 
 Users, passwords, tokens, notes, versions and log are kept. Web sessions are
 not: users must sign in again.
+
+## Reverse proxy
+
+The service does not provide HTTPS: to publish it on the internet, put a reverse
+proxy in front of it and leave the two ports on `127.0.0.1`. For example, with
+[Caddy](https://caddyserver.com/), which obtains the certificates by itself:
+
+```caddyfile
+mcp.example.com {
+	reverse_proxy 127.0.0.1:8080
+}
+
+console.example.com {
+	reverse_proxy 127.0.0.1:8081
+}
+```
+
+```yaml
+server:
+  allowed_hosts: [mcp.example.com, console.example.com]
+  behind_proxy: true
+```
+
+Clients connect to `https://mcp.example.com/mcp`; users open
+`https://console.example.com`. Other proxies must keep the original `Host` and
+set the client address in `X-Forwarded-For`.
 
 ## Web interface
 

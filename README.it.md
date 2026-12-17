@@ -80,7 +80,9 @@ Gli altri client MCP richiedono lo stesso indirizzo e la stessa intestazione
 `Authorization`.
 
 Su Debian e Ubuntu si può creare un pacchetto con `make deb` e installare da
-`dist/` il file per la propria architettura. Contiene anche il servizio systemd.
+`dist/` il file per la propria architettura. Contiene anche il servizio systemd
+e usa SQLite; i commenti in `/etc/scribidea/config.yaml` spiegano come cambiare
+database.
 
 In [packaging/compose](packaging/compose) ci sono due file Compose, con
 PostgreSQL e con MariaDB. Le prime righe di ciascuno spiegano come avviarlo.
@@ -91,8 +93,9 @@ Comandi, configurazione e strumenti sono descritti nel
 ## Sicurezza
 
 Il servizio ascolta su `127.0.0.1` e non fornisce HTTPS. Per raggiungerlo da
-altre macchine occorre una VPN o un reverse proxy con HTTPS. Le note non sono
-cifrate: vanno protetti il disco e i backup.
+altre macchine occorre un
+[reverse proxy con HTTPS](docs/it/riferimento.md#reverse-proxy) o una VPN. Le
+note non sono cifrate: vanno protetti il disco e i backup.
 
 Gli amministratori possono leggere le note degli altri utenti, ma non
 modificarle. Ogni consultazione viene scritta nel registro e l'interessato la
