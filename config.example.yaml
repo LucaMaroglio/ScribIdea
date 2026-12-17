@@ -23,6 +23,9 @@ registration:
   mode: approval
 
 database:
+  # sqlite, postgres or mariadb. Examples of dsn for the last two:
+  #   postgres://scribidea:password@127.0.0.1/scribidea
+  #   scribidea:password@tcp(127.0.0.1:3306)/scribidea
   driver: sqlite
   # Relative paths start from the folder of this file.
   dsn: data/scribidea.db

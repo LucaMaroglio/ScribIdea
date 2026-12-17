@@ -2,7 +2,7 @@
 Description=ScribIdea notes service
 Documentation=https://github.com/LucaMaroglio/ScribIdea
 Wants=network-online.target
-After=network-online.target
+After=network-online.target postgresql.service mariadb.service
 
 [Service]
 User=scribidea

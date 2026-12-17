@@ -1,0 +1,50 @@
+# ScribIdea with MariaDB. From this folder:
+#   cp .env.example .env            and set the password
+#   docker compose -f compose.mariadb.yaml up -d --build
+#   docker compose -f compose.mariadb.yaml exec scribidea /usr/bin/scribidea user add <username> --admin
+#   docker compose -f compose.mariadb.yaml exec scribidea /usr/bin/scribidea user password <username>
+name: scribidea-mariadb
+
+services:
+  db:
+    image: docker.io/library/mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_USER: scribidea
+      MARIADB_DATABASE: scribidea
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  scribidea:
+    build:
+      context: ../..
+      dockerfile: Containerfile
+    image: localhost/scribidea
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SCRIBIDEA_DATABASE_DRIVER: mariadb
+      SCRIBIDEA_DATABASE_DSN: "scribidea:${DB_PASSWORD}@tcp(db:3306)/scribidea"
+      TZ: ${TZ:-UTC}
+    ports:
+      - "127.0.0.1:8080:8080" # MCP
+      - "127.0.0.1:8081:8081" # web interface
+    volumes:
+      - ./config.yaml:/etc/scribidea/config.yaml:ro
+      - backups:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  db:
+  backups:

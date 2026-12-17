@@ -1,0 +1,9 @@
+# Only what the build needs goes into the image context.
+*
+!cmd
+!internal
+!migrations
+!packaging
+!go.mod
+!go.sum
+!LICENSE

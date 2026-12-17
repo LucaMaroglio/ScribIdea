@@ -23,7 +23,8 @@ qualcosa; in seguito, da qualsiasi client collegato, gli si può chiedere di
 cercare, leggere, modificare o cancellare quella nota.
 
 È scritto in Go e consiste in un solo eseguibile con un database **SQLite**
-incorporato: non serve installare altro.
+incorporato: non serve installare altro. In alternativa si possono usare
+**PostgreSQL** e **MariaDB**.
 
 > **Stato:** sviluppo iniziale. Il servizio MCP e l'interfaccia web funzionano;
 > non esiste ancora una versione pubblicata.
@@ -41,9 +42,9 @@ incorporato: non serve installare altro.
 - le ultime 20 versioni di ogni nota, ripristinabili dall'interfaccia web;
 - registrazione degli utenti, aperta o con approvazione di un amministratore;
 - registro di ogni modifica a note, utenti e token;
-- backup con il servizio in funzione, esportazione e importazione.
-
-Previsti: PostgreSQL e MariaDB, Docker Compose.
+- backup con il servizio in funzione, esportazione e importazione;
+- SQLite, PostgreSQL o MariaDB, con la possibilità di spostare i dati dall'uno
+  all'altro.
 
 ## Avvio rapido
 
@@ -81,6 +82,9 @@ Gli altri client MCP richiedono lo stesso indirizzo e la stessa intestazione
 Su Debian e Ubuntu si può creare un pacchetto con `make deb` e installare da
 `dist/` il file per la propria architettura. Contiene anche il servizio systemd.
 
+In [packaging/compose](packaging/compose) ci sono due file Compose, con
+PostgreSQL e con MariaDB. Le prime righe di ciascuno spiegano come avviarlo.
+
 Comandi, configurazione e strumenti sono descritti nel
 [riferimento](docs/it/riferimento.md).
 
@@ -100,6 +104,14 @@ vede nella propria pagina *Account*.
 make check   # go vet, gofmt e test
 make linux   # eseguibili Linux per amd64 e arm64, in dist/
 make deb     # pacchetti .deb, in dist/
+```
+
+I test su PostgreSQL e MariaDB vengono saltati, se queste variabili non indicano
+un server in cui l'utente può creare schemi o database:
+
+```bash
+export SCRIBIDEA_TEST_POSTGRES='postgres://postgres:password@127.0.0.1:5432/postgres'
+export SCRIBIDEA_TEST_MARIADB='root:password@tcp(127.0.0.1:3306)/'
 ```
 
 ## Licenza

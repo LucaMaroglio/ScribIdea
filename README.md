@@ -22,7 +22,8 @@ Protocol). Ask your model to write something down; later, from any connected
 client, ask it to find, read, change or delete that note.
 
 It is written in Go and consists of a single executable with an embedded
-**SQLite** database: there is nothing else to install.
+**SQLite** database: there is nothing else to install. **PostgreSQL** and
+**MariaDB** are available as alternatives.
 
 > **Status:** early development. The MCP service and the web interface work;
 > there is no published release yet.
@@ -39,9 +40,8 @@ It is written in Go and consists of a single executable with an embedded
 - the last 20 versions of each note, restorable from the web interface;
 - user registration, open or subject to approval by an administrator;
 - log of every change to notes, users and tokens;
-- backup while the service is running, export and import.
-
-Planned: PostgreSQL and MariaDB, Docker Compose.
+- backup while the service is running, export and import;
+- SQLite, PostgreSQL or MariaDB, with a way to move the data between them.
 
 ## Quick start
 
@@ -78,6 +78,9 @@ Other MCP clients need the same address and the same `Authorization` header.
 On Debian and Ubuntu you can build a package with `make deb` and install the
 file for your architecture from `dist/`. It includes a systemd service.
 
+[packaging/compose](packaging/compose) contains two Compose files, with
+PostgreSQL and with MariaDB. The first lines of each explain how to start it.
+
 Commands, configuration and tools are described in the
 [reference](docs/reference.md).
 
@@ -96,6 +99,14 @@ access is recorded in the log, and the owner sees it on their *Account* page.
 make check   # go vet, gofmt and tests
 make linux   # Linux executables for amd64 and arm64, in dist/
 make deb     # .deb packages, in dist/
+```
+
+The tests on PostgreSQL and MariaDB are skipped unless these variables point to
+a server where the user can create schemas or databases:
+
+```bash
+export SCRIBIDEA_TEST_POSTGRES='postgres://postgres:password@127.0.0.1:5432/postgres'
+export SCRIBIDEA_TEST_MARIADB='root:password@tcp(127.0.0.1:3306)/'
 ```
 
 ## License

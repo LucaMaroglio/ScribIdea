@@ -6,5 +6,5 @@ package migrations
 
 import "embed"
 
-//go:embed sqlite/*.sql
+//go:embed sqlite/*.sql postgres/*.sql mariadb/*.sql
 var FS embed.FS

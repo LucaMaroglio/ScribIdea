@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -15,10 +16,13 @@ import (
 	"github.com/LucaMaroglio/ScribIdea/internal/auth"
 	"github.com/LucaMaroglio/ScribIdea/internal/notes"
 	"github.com/LucaMaroglio/ScribIdea/internal/store"
+	"github.com/LucaMaroglio/ScribIdea/internal/store/mariadb"
+	"github.com/LucaMaroglio/ScribIdea/internal/store/postgres"
 	"github.com/LucaMaroglio/ScribIdea/internal/store/sqlite"
+	"github.com/LucaMaroglio/ScribIdea/internal/store/storetest"
 )
 
-func open(t *testing.T) store.Store {
+func openSQLite(t *testing.T) store.Store {
 	t.Helper()
 	s, err := sqlite.Open(filepath.Join(t.TempDir(), "test.db"))
 	check(t, err)
@@ -34,13 +38,72 @@ func check(t *testing.T, err error) {
 	}
 }
 
+// Una stessa esportazione attraversa i tre database e torna identica.
+func TestMoveBetweenDatabases(t *testing.T) {
+	ctx := t.Context()
+	src := openSQLite(t)
+	a := authFor(src)
+	_, err := a.AddUser(ctx, auth.CLI, auth.NewUser{Username: "anna", Password: "una password", Admin: true})
+	check(t, err)
+	secret, _, err := a.CreateToken(ctx, auth.CLI, auth.NewToken{Username: "anna", Name: "mac"})
+	check(t, err)
+	p, err := a.Authenticate(ctx, secret)
+	check(t, err)
+	svc := notes.New(src, 1000, 0)
+	n, err := svc.Save(ctx, p, "Città", "Perché \\ 'apici' <b> 🙂\n  spazi  ")
+	check(t, err)
+	_, err = svc.Update(ctx, p, n.ID, "", "modificata martedì")
+	check(t, err)
+
+	export := func(s store.Store) string {
+		t.Helper()
+		var b bytes.Buffer
+		check(t, Export(ctx, s, &b))
+		return regexp.MustCompile(`"created":"[^"]*"`).ReplaceAllString(b.String(), `"created":"2026-01-01T00:00:00Z"`)
+	}
+	want := export(src)
+	for name, open := range map[string]func(*testing.T) (store.Store, error){
+		"postgres": func(t *testing.T) (store.Store, error) { return postgres.Open(storetest.PostgresDSN(t)) },
+		"mariadb":  func(t *testing.T) (store.Store, error) { return mariadb.Open(storetest.MariaDBDSN(t)) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			dst, err := open(t)
+			check(t, err)
+			defer dst.Close()
+			check(t, dst.Migrate(ctx))
+			_, err = Import(ctx, dst, strings.NewReader(want))
+			check(t, err)
+			if got := export(dst); got != want {
+				t.Fatalf("dati diversi:\n%s\n%s", got, want)
+			}
+			p, err := authFor(dst).Authenticate(ctx, secret)
+			check(t, err)
+			if found, err := notes.New(dst, 1000, 0).Search(ctx, p, "martedi citta", 0); err != nil || len(found) != 1 {
+				t.Fatalf("ricerca: %v %v", found, err)
+			}
+			// Con questi database il backup è un'esportazione.
+			path, err := Backup(ctx, dst, t.TempDir())
+			check(t, err)
+			f, err := os.Open(path)
+			check(t, err)
+			defer f.Close()
+			back := openSQLite(t)
+			_, err = Import(ctx, back, f)
+			check(t, err)
+			if got := export(back); got != want {
+				t.Fatal("il backup non riproduce i dati")
+			}
+		})
+	}
+}
+
 func authFor(s store.Store) *auth.Service {
 	return auth.New(s, slog.New(slog.NewTextHandler(io.Discard, nil)), auth.ModeApproval)
 }
 
 func TestExportImport(t *testing.T) {
 	ctx := t.Context()
-	src := open(t)
+	src := openSQLite(t)
 	a := authFor(src)
 	u, err := a.AddUser(ctx, auth.CLI, auth.NewUser{Username: "anna", Password: "una password", Admin: true})
 	check(t, err)
@@ -64,7 +127,7 @@ func TestExportImport(t *testing.T) {
 		t.Fatal("l'esportazione contiene un token in chiaro")
 	}
 
-	dst := open(t)
+	dst := openSQLite(t)
 	_, err = Import(ctx, dst, bytes.NewReader(file.Bytes()))
 	check(t, err)
 	var again bytes.Buffer
@@ -98,7 +161,7 @@ func TestExportImport(t *testing.T) {
 }
 
 func TestImportRejectsDamagedFiles(t *testing.T) {
-	src := open(t)
+	src := openSQLite(t)
 	_, err := authFor(src).AddUser(t.Context(), auth.CLI, auth.NewUser{Username: "anna"})
 	check(t, err)
 	var file bytes.Buffer
@@ -111,7 +174,7 @@ func TestImportRejectsDamagedFiles(t *testing.T) {
 		"troncato":      strings.Join(lines[:2], ""),
 		"riga mancante": lines[0] + lines[1] + lines[3],
 	} {
-		dst := open(t)
+		dst := openSQLite(t)
 		if _, err := Import(t.Context(), dst, strings.NewReader(text)); err == nil {
 			t.Errorf("%s: accettato", name)
 		}
@@ -126,7 +189,7 @@ func TestBackupFiles(t *testing.T) {
 	if list, err := Backups(dir); err != nil || list != nil {
 		t.Fatalf("%v %v", list, err)
 	}
-	path, err := Backup(t.Context(), open(t), dir)
+	path, err := Backup(t.Context(), openSQLite(t), dir)
 	check(t, err)
 	list, err := Backups(dir)
 	if err != nil || len(list) != 1 || list[0].Name != filepath.Base(path) || list[0].Size == 0 {

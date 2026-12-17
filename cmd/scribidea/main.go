@@ -31,6 +31,8 @@ import (
 	"github.com/LucaMaroglio/ScribIdea/internal/mcp"
 	"github.com/LucaMaroglio/ScribIdea/internal/notes"
 	"github.com/LucaMaroglio/ScribIdea/internal/store"
+	"github.com/LucaMaroglio/ScribIdea/internal/store/mariadb"
+	"github.com/LucaMaroglio/ScribIdea/internal/store/postgres"
 	"github.com/LucaMaroglio/ScribIdea/internal/store/sqlite"
 	"github.com/LucaMaroglio/ScribIdea/internal/web"
 )
@@ -48,7 +50,7 @@ Usage:
   scribidea token create <username> <client> [--read-only] [--expires <days>d]
   scribidea token list <username>
   scribidea token revoke <token id>
-  scribidea backup                           copies the database to the backup folder
+  scribidea backup                           saves all the data to the backup folder
   scribidea export <file>                    writes all the data as JSON lines
   scribidea import <file>                    loads an export into an empty database
   scribidea version
@@ -176,7 +178,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		if err != nil {
 			return err
 		}
-		return withStore(ctx, *cfgPath, stderr, func(e env) error { return export(ctx, e.store, pos[0]) })
+		return withStore(ctx, *cfgPath, stderr, func(e env) error { return archive.ExportFile(ctx, e.store, pos[0]) })
 
 	case "import":
 		pos, err := parse(fs, rest, 1)
@@ -275,19 +277,6 @@ func readPassword(stderr io.Writer) (string, error) {
 	return typed[0], nil
 }
 
-// export non sovrascrive un file esistente e non ne lascia uno incompleto.
-func export(ctx context.Context, st store.Store, path string) error {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-	if err != nil {
-		return err
-	}
-	if err := errors.Join(archive.Export(ctx, st, f), f.Close()); err != nil {
-		os.Remove(path)
-		return err
-	}
-	return nil
-}
-
 // parse accetta le opzioni anche dopo gli argomenti, a differenza del package
 // flag, e controlla il numero di argomenti.
 func parse(fs *flag.FlagSet, args []string, want int) ([]string, error) {
@@ -362,6 +351,10 @@ func openStore(c config.Database) (store.Store, error) {
 			return nil, err
 		}
 		return sqlite.Open(c.DSN)
+	case "postgres":
+		return postgres.Open(c.DSN)
+	case "mariadb":
+		return mariadb.Open(c.DSN)
 	}
 	return nil, fmt.Errorf("unsupported database driver %q", c.Driver)
 }

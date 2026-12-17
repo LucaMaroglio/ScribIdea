@@ -22,19 +22,40 @@ import (
 
 const (
 	backupPrefix = "scribidea-"
-	backupSuffix = ".db"
+	fileSuffix   = ".db"
+	exportSuffix = ".jsonl"
 
 	format  = "scribidea-export"
 	version = 1
 )
 
-// Backup scrive una copia del database in dir e ne restituisce il percorso.
+// Backup salva i dati in dir e restituisce il percorso del file: una copia del
+// database con SQLite, un'esportazione con gli altri.
 func Backup(ctx context.Context, s store.Store, dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	path := filepath.Join(dir, backupPrefix+time.Now().Format("20060102-150405.000")+backupSuffix)
-	return path, s.Backup(ctx, path)
+	path := filepath.Join(dir, backupPrefix+time.Now().Format("20060102-150405.000"))
+	if b, ok := s.(store.FileBackup); ok {
+		path += fileSuffix
+		return path, b.Backup(ctx, path)
+	}
+	path += exportSuffix
+	return path, ExportFile(ctx, s, path)
+}
+
+// ExportFile scrive un'esportazione in un file nuovo, leggibile solo dal
+// proprietario, e non ne lascia uno incompleto.
+func ExportFile(ctx context.Context, s store.Store, path string) error {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	if err := errors.Join(Export(ctx, s, f), f.Close()); err != nil {
+		os.Remove(path)
+		return err
+	}
+	return nil
 }
 
 type File struct {
@@ -57,7 +78,8 @@ func Backups(dir string) ([]File, error) {
 	}
 	var files []File
 	for _, e := range entries {
-		if !strings.HasPrefix(e.Name(), backupPrefix) || !strings.HasSuffix(e.Name(), backupSuffix) {
+		ext := filepath.Ext(e.Name())
+		if !strings.HasPrefix(e.Name(), backupPrefix) || (ext != fileSuffix && ext != exportSuffix) {
 			continue
 		}
 		if info, err := e.Info(); err == nil {

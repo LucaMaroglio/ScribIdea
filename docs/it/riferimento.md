@@ -13,7 +13,7 @@
 | `scribidea token create <utente> <client>` | Crea un token e lo mostra una sola volta. Opzioni: `--read-only`, `--expires 90d` |
 | `scribidea token list <utente>` | Elenca i token con id, stato e ultimo utilizzo |
 | `scribidea token revoke <id token>` | Revoca un token, con effetto immediato |
-| `scribidea backup` | Copia il database nella cartella dei backup e mostra il percorso della copia |
+| `scribidea backup` | Salva tutti i dati nella cartella dei backup e mostra il percorso del file |
 | `scribidea export <file>` | Scrive tutti i dati in righe JSON. Password e token sono presenti solo come hash |
 | `scribidea import <file>` | Carica un'esportazione in un database senza utenti |
 | `scribidea version` | Mostra la versione |
@@ -38,8 +38,8 @@ Il file è quello indicato con `--config`, altrimenti `SCRIBIDEA_CONFIG`,
 | `web.enabled` | `true` | Attiva l'interfaccia web |
 | `web.listen` | `127.0.0.1:8081` | Indirizzo e porta dell'interfaccia web |
 | `registration.mode` | `approval` | `approval` (su approvazione) o `open` (aperta). Valore iniziale: prevale la scelta fatta nell'interfaccia web |
-| `database.driver` | `sqlite` | Per ora solo `sqlite` |
-| `database.dsn` | obbligatorio | File del database. I percorsi relativi partono dalla cartella del file di configurazione |
+| `database.driver` | `sqlite` | `sqlite`, `postgres` o `mariadb` |
+| `database.dsn` | obbligatorio | File del database o connessione: vedi [Database](#database) |
 | `notes.max_content_bytes` | `102400` | Dimensione massima di una nota |
 | `notes.max_per_user` | `10000` | Numero massimo di note per utente, cestino compreso; 0 per nessun limite |
 | `backup.dir` | `backups` | Cartella dei backup. I percorsi relativi partono dalla cartella del file di configurazione |
@@ -47,6 +47,32 @@ Il file è quello indicato con `--config`, altrimenti `SCRIBIDEA_CONFIG`,
 
 Le richieste con `Host` o `Origin` sconosciuti ricevono lo stato 403; quelle
 senza un token valido lo stato 401.
+
+## Database
+
+| Driver | `database.dsn` |
+|---|---|
+| `sqlite` | Percorso del file. I percorsi relativi partono dalla cartella del file di configurazione |
+| `postgres` | `postgres://utente:password@host:5432/database` |
+| `mariadb` | `utente:password@tcp(host:3306)/database` |
+
+Il database deve esistere e l'utente deve potervi creare tabelle. Le variabili
+d'ambiente `SCRIBIDEA_DATABASE_DRIVER` e `SCRIBIDEA_DATABASE_DSN` prevalgono sul
+file, così la password può restarne fuori. Provato con PostgreSQL 17 e MariaDB
+11.4; MySQL non è supportato.
+
+La ricerca dà gli stessi risultati sui tre database, ma non sempre nello stesso
+ordine.
+
+Per passare da un database a un altro:
+
+1. arrestare il servizio;
+2. eseguire `scribidea export dati.jsonl`;
+3. indicare nella configurazione il nuovo driver e la connessione;
+4. eseguire `scribidea import dati.jsonl` e riavviare il servizio.
+
+Si conservano utenti, password, token, note, versioni e registro. Le sessioni web
+no: gli utenti devono accedere di nuovo.
 
 ## Interfaccia web
 
@@ -69,7 +95,10 @@ ciascun indirizzo, la registrazione a 5 ogni ora.
 
 ## Backup e ripristino
 
-Per ripristinare un backup: arrestare il servizio, rimuovere il file del
+Con SQLite il backup è una copia del database; con PostgreSQL e MariaDB è
+un'esportazione, da caricare con `scribidea import` in un database vuoto.
+
+Per ripristinare un backup di SQLite: arrestare il servizio, rimuovere il file del
 database insieme ai file `-wal` e `-shm` accanto a esso, se presenti, e copiare
 il backup al suo posto. La copia deve appartenere all'utente che esegue il
 servizio. I backup vecchi non vengono eliminati automaticamente.

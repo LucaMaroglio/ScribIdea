@@ -42,9 +42,8 @@ func TestExampleIsValid(t *testing.T) {
 
 func TestInvalid(t *testing.T) {
 	cases := map[string]string{
-		"":                                     "dsn is required",
-		"database: {dsn: x, drivr: sqlite}":    "drivr",
-		"database: {dsn: x, driver: postgres}": "not available yet",
+		"":                                  "dsn is required",
+		"database: {dsn: x, drivr: sqlite}": "drivr",
 		"database: {dsn: x}\nregistration: {mode: closed}":   "registration.mode",
 		"database: {dsn: x}\nweb: {listen: a}":               "web.listen",
 		"database: {dsn: x}\nnotes: {max_per_user: -1}":      "negative",
@@ -57,5 +56,21 @@ func TestInvalid(t *testing.T) {
 		if _, _, err := load(t, text); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: errore %v, atteso %q", text, err, want)
 		}
+	}
+}
+
+// La variabile d'ambiente prevale sul file e, con i database esterni, il DSN
+// non è un percorso.
+func TestDatabaseDSN(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, []byte("database: {driver: postgres, dsn: \"postgres://a/b\"}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"postgres://a/b", "postgres://c/d"} {
+		c, err := Load(path)
+		if err != nil || c.Database.DSN != want {
+			t.Fatalf("%v %v", c, err)
+		}
+		t.Setenv("SCRIBIDEA_DATABASE_DSN", "postgres://c/d")
 	}
 }

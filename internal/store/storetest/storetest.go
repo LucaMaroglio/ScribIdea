@@ -8,6 +8,8 @@ package storetest
 import (
 	"errors"
 	"reflect"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -21,7 +23,7 @@ func Run(t *testing.T, open func(t *testing.T) store.Store) {
 		"Migrate": testMigrate, "Users": testUsers, "Tokens": testTokens, "Notes": testNotes,
 		"Isolation": testIsolation, "List": testList, "Search": testSearch, "Tx": testTx, "Audit": testAudit,
 		"UserAdmin": testUserAdmin, "Sessions": testSessions, "Settings": testSettings,
-		"Trash": testTrash, "Revisions": testRevisions, "Purge": testPurge,
+		"Trash": testTrash, "Revisions": testRevisions, "Purge": testPurge, "Concurrency": testConcurrency,
 	}
 	for name, fn := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -209,6 +211,22 @@ func testSearch(t *testing.T, s store.Store) {
 	equal(t, len(search(t, s, u, true, "citta", "pane")), 2)       // ne basta una
 	equal(t, search(t, s, u, false, "OR", "pane\""), []string(nil))
 	equal(t, search(t, s, u, false), []string(nil))
+
+	// Parole che gli indici di alcuni database scartano se non si interviene.
+	addNote(t, s, u, "Comuni", "the IP 10 di about, e-mail: anna@example.com "+strings.Repeat("riempitivo ", 60)+"fine", base)
+	for _, w := range []string{"the", "ip", "10", "about", "e-mail", "example"} {
+		equal(t, search(t, s, u, false, w), []string{"Comuni"})
+	}
+	equal(t, search(t, s, u, false, "i"), []string(nil)) // una lettera non è un prefisso
+	list, err := s.SearchNotes(t.Context(), u.ID, store.SearchQuery{Terms: []string{"fine"}, Limit: 1})
+	check(t, err)
+	if x := list[0].Excerpt; !strings.HasPrefix(x, "…") || !strings.Contains(x, "fine") || len(x) > 500 {
+		t.Fatalf("estratto %q", x)
+	}
+	// Una parola nel titolo conta più di una nel testo.
+	addNote(t, s, u, "Testo", "un accenno al progetto", base.Add(time.Hour))
+	addNote(t, s, u, "Progetto", "altro contenuto di prova", base)
+	equal(t, search(t, s, u, false, "progetto"), []string{"Progetto", "Testo"})
 
 	// L'indice segue le modifiche.
 	content := "Rinviata a giovedì"
@@ -405,4 +423,31 @@ func testPurge(t *testing.T, s store.Store) {
 	equal(t, notes, []store.Note{kept})
 	check(t, s.EachRevision(ctx, func(store.Revision) error { return errors.New("versione rimasta") }))
 	equal(t, search(t, s, other, false, "condiviso"), []string{"b"})
+}
+
+// Le transazioni si eseguono una alla volta: nessuna lettura è superata
+// quando si scrive.
+func testConcurrency(t *testing.T, s store.Store) {
+	ctx := t.Context()
+	const writers, limit = 20, 5
+	u := addUser(t, s, "anna")
+	var wg sync.WaitGroup
+	for range writers {
+		wg.Go(func() {
+			err := s.InTx(ctx, func(q store.Queries) error {
+				n, err := q.CountNotes(ctx, u.ID)
+				if err != nil || n >= limit {
+					return err
+				}
+				return q.CreateNote(ctx, store.Note{ID: store.NewID(), UserID: u.ID, Title: "t", Content: "c", CreatedAt: base, UpdatedAt: base})
+			})
+			if err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	n, err := s.CountNotes(ctx, u.ID)
+	check(t, err)
+	equal(t, n, limit)
 }

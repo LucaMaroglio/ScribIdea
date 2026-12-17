@@ -1,0 +1,21 @@
+# Configuration used by the Compose files. Restart the service after a change.
+# All the settings are described in docs/reference.md.
+
+server:
+  # Every address of the container: Compose publishes it on 127.0.0.1 only.
+  listen: 0.0.0.0:8080
+  # Behind an HTTPS reverse proxy: add the public domain and set behind_proxy.
+  allowed_hosts: []
+  behind_proxy: false
+
+web:
+  listen: 0.0.0.0:8081
+
+registration:
+  mode: approval
+
+# The database is set by Compose through SCRIBIDEA_DATABASE_DRIVER and
+# SCRIBIDEA_DATABASE_DSN, which prevail over this file.
+
+backup:
+  dir: /data/backups

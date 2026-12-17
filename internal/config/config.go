@@ -112,6 +112,13 @@ func Load(path string) (*Config, error) {
 	if err := dec.Decode(&cfg); err != nil && !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	// Le variabili d'ambiente permettono di tenere la password fuori dal file.
+	if v := os.Getenv("SCRIBIDEA_DATABASE_DRIVER"); v != "" {
+		cfg.Database.Driver = v
+	}
+	if v := os.Getenv("SCRIBIDEA_DATABASE_DSN"); v != "" {
+		cfg.Database.DSN = v
+	}
 	if err := cfg.validate(); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
@@ -119,7 +126,11 @@ func Load(path string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, p := range []*string{&cfg.Database.DSN, &cfg.Backup.Dir} {
+	paths := []*string{&cfg.Backup.Dir}
+	if cfg.Database.Driver == "sqlite" {
+		paths = append(paths, &cfg.Database.DSN)
+	}
+	for _, p := range paths {
 		if !filepath.IsAbs(*p) {
 			*p = filepath.Join(base, *p)
 		}
@@ -144,9 +155,7 @@ func (c *Config) validate() error {
 		return errors.New("backup.dir is required")
 	}
 	switch c.Database.Driver {
-	case "sqlite":
-	case "postgres", "mariadb":
-		return fmt.Errorf("database.driver: %q is not available yet, use sqlite", c.Database.Driver)
+	case "sqlite", "postgres", "mariadb":
 	default:
 		return fmt.Errorf("database.driver: unknown driver %q", c.Database.Driver)
 	}

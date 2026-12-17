@@ -203,8 +203,15 @@ type Store interface {
 	// Migrate porta lo schema alla versione corrente.
 	Migrate(ctx context.Context) error
 	// InTx esegue fn in una transazione, annullata se fn restituisce un errore.
+	// Le transazioni si eseguono una alla volta: ciò che fn legge non cambia
+	// per effetto di un'altra. Dentro fn si usa solo il parametro ricevuto.
 	InTx(ctx context.Context, fn func(Queries) error) error
+	Close() error
+}
+
+// FileBackup è offerto dai database che sanno copiarsi in un file. Per gli
+// altri il backup è un'esportazione.
+type FileBackup interface {
 	// Backup scrive una copia completa in un file nuovo.
 	Backup(ctx context.Context, path string) error
-	Close() error
 }

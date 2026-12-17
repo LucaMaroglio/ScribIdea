@@ -1,0 +1,16 @@
+# Default configuration of the container image: SQLite in the /data volume.
+# All the settings are described in docs/reference.md.
+
+server:
+  # Every address of the container: publish the ports on 127.0.0.1 only.
+  listen: 0.0.0.0:8080
+
+web:
+  listen: 0.0.0.0:8081
+
+database:
+  driver: sqlite
+  dsn: /data/scribidea.db
+
+backup:
+  dir: /data/backups

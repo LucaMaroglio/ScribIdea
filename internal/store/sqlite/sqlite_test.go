@@ -91,7 +91,7 @@ func TestIndexIntegrityAndBackup(t *testing.T) {
 	}
 	must(s.PurgeUser(ctx, "anna"))
 	// Con rank = 1 il controllo confronta l'indice con la tabella notes.
-	_, err := s.db.Exec(`INSERT INTO notes_fts (notes_fts, rank) VALUES ('integrity-check', 1)`)
+	_, err := s.DB().Exec(`INSERT INTO notes_fts (notes_fts, rank) VALUES ('integrity-check', 1)`)
 	must(err)
 
 	path := filepath.Join(dir, "copia.db")

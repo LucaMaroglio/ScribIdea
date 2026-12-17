@@ -1,0 +1,49 @@
+# ScribIdea with PostgreSQL. From this folder:
+#   cp .env.example .env            and set the password
+#   docker compose up -d --build
+#   docker compose exec scribidea /usr/bin/scribidea user add <username> --admin
+#   docker compose exec scribidea /usr/bin/scribidea user password <username>
+name: scribidea
+
+services:
+  db:
+    image: docker.io/library/postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: scribidea
+      POSTGRES_DB: scribidea
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "scribidea"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  scribidea:
+    build:
+      context: ../..
+      dockerfile: Containerfile
+    image: localhost/scribidea
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SCRIBIDEA_DATABASE_DRIVER: postgres
+      SCRIBIDEA_DATABASE_DSN: "host=db user=scribidea password=${DB_PASSWORD} dbname=scribidea sslmode=disable"
+      TZ: ${TZ:-UTC}
+    ports:
+      - "127.0.0.1:8080:8080" # MCP
+      - "127.0.0.1:8081:8081" # web interface
+    volumes:
+      - ./config.yaml:/etc/scribidea/config.yaml:ro
+      - backups:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  db:
+  backups:
