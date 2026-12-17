@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2026 Luca Maroglio
+// SPDX-License-Identifier: GPL-3.0-only
+
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func load(t *testing.T, text string) (*Config, string, error) {
+	t.Helper()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(path)
+	return c, dir, err
+}
+
+func TestDefaultsAndRelativePath(t *testing.T) {
+	c, dir, err := load(t, "database:\n  dsn: data/x.db\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Server.Listen != "127.0.0.1:8080" || c.Database.Driver != "sqlite" || c.Notes.MaxContentBytes != 102400 {
+		t.Fatalf("valori predefiniti errati: %+v", c)
+	}
+	if c.Database.DSN != filepath.Join(dir, "data/x.db") {
+		t.Fatalf("percorso %q", c.Database.DSN)
+	}
+}
+
+func TestExampleIsValid(t *testing.T) {
+	if _, err := Load("../../config.example.yaml"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestInvalid(t *testing.T) {
+	cases := map[string]string{
+		"":                                                   "dsn is required",
+		"database: {dsn: x, drivr: sqlite}":                  "drivr",
+		"database: {dsn: x, driver: postgres}":               "not available yet",
+		"database: {dsn: x, driver: oracle}":                 "unknown driver",
+		"database: {dsn: x}\nserver: {listen: a}":            "server.listen",
+		"database: {dsn: x}\nlog: {level: all}":              "log.level",
+		"database: {dsn: x}\nnotes: {max_content_bytes: -1}": "max_content_bytes",
+	}
+	for text, want := range cases {
+		if _, _, err := load(t, text); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: errore %v, atteso %q", text, err, want)
+		}
+	}
+}

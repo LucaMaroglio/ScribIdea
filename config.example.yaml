@@ -1,0 +1,19 @@
+# ScribIdea configuration. Copy to config.yaml and adjust.
+
+server:
+  # Keep the service on localhost; put a reverse proxy with HTTPS in front of
+  # it to reach it from other machines.
+  listen: 127.0.0.1:8080
+  # Host names accepted besides localhost, e.g. the public domain or VPN address.
+  allowed_hosts: []
+
+database:
+  driver: sqlite
+  # Relative paths start from the folder of this file.
+  dsn: data/scribidea.db
+
+notes:
+  max_content_bytes: 102400
+
+log:
+  level: info # debug | info | warn | error
