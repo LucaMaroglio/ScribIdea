@@ -11,16 +11,16 @@
 <body>
 <header>
 <div class="bar">
-<a class="brand" href="/"><img src="/static/logo.svg" alt="" width="32" height="32">ScribIdea</a>
+<a class="brand" href="/"><img src="/static/logo.svg" alt="" width="36" height="36">ScribIdea</a>
 {{if and .User (eq .User.Status "active")}}<nav>
-<a href="/">{{.T "Notes"}}</a>
-<a href="/trash">{{.T "Trash"}}</a>
-<a href="/tokens">{{.T "Tokens"}}</a>
-<a href="/account">{{.T "Account"}}</a>
+<a href="/"{{if .Current "/"}} aria-current="page"{{end}}>{{.T "Notes"}}</a>
+<a href="/trash"{{if .Current "/trash"}} aria-current="page"{{end}}>{{.T "Trash"}}</a>
+<a href="/tokens"{{if .Current "/tokens"}} aria-current="page"{{end}}>{{.T "Tokens"}}</a>
+<a href="/account"{{if .Current "/account"}} aria-current="page"{{end}}>{{.T "Account"}}</a>
 {{if eq .User.Role "admin"}}<span class="sep" aria-hidden="true"></span>
-<a href="/admin">{{.T "Status"}}</a>
-<a href="/admin/users">{{.T "Users"}}</a>
-<a href="/admin/audit">{{.T "Log"}}</a>{{end}}
+<a href="/admin"{{if .Current "/admin"}} aria-current="page"{{end}}>{{.T "Status"}}</a>
+<a href="/admin/users"{{if .Current "/admin/users"}} aria-current="page"{{end}}>{{.T "Users"}}</a>
+<a href="/admin/audit"{{if .Current "/admin/audit"}} aria-current="page"{{end}}>{{.T "Log"}}</a>{{end}}
 </nav>{{end}}
 {{if .User}}<form class="out" method="post" action="/logout"><span>{{.User.Username}}</span><button class="plain">{{.T "Sign out"}}</button></form>{{end}}
 </div>
@@ -76,7 +76,7 @@
 {{with $d.Owner}}<p class="notice">{{$.T "Notes of %s, read-only. Every access is recorded in the log." .Username}} <a href="/admin/users/{{.ID}}">{{$.T "Back"}}</a></p>{{end}}
 <form class="search" method="get" role="search">
 <input type="search" name="q" value="{{$d.Query}}" aria-label="{{.T "Search notes"}}" placeholder="{{.T "Search notes"}}">
-<button>{{.T "Search"}}</button>
+<button class="second">{{.T "Search"}}</button>
 </form>
 {{if $d.Query}}<p class="muted">{{.T "%d results for “%s”" $d.Total $d.Query}} · <a href="?">{{.T "Show all"}}</a></p>
 {{else if $d.Total}}<p class="muted">{{.T "%d notes" $d.Total}}</p>{{end}}
@@ -214,7 +214,7 @@
 <div class="scroll"><table>
 <tr><th>{{.T "Username"}}</th><th>{{.T "Full name"}}</th><th>{{.T "Role"}}</th><th>{{.T "Status"}}</th><th>{{.T "Notes"}}</th><th></th></tr>
 {{range .Data.Users}}<tr><td><a href="/admin/users/{{.ID}}">{{.Username}}</a></td><td>{{.DisplayName}}</td><td>{{$.T (print .Role)}}</td>
-<td>{{if .DeletedAt}}{{$.T "deleted"}}{{else}}{{$.T (print .Status)}}{{end}}</td><td>{{.Notes}}</td>
+<td>{{if .DeletedAt}}{{$.T "deleted"}}{{else if eq .Status "pending"}}<span class="badge">{{$.T "pending"}}</span>{{else}}{{$.T (print .Status)}}{{end}}</td><td>{{.Notes}}</td>
 <td>{{if eq .Status "pending"}}<div class="actions"><form method="post" action="/admin/users/{{.ID}}/approve"><button class="small">{{$.T "Approve"}}</button></form>
 <form method="post" action="/admin/users/{{.ID}}/reject"><button class="second small">{{$.T "Reject"}}</button></form></div>{{end}}</td></tr>
 {{end}}</table></div>

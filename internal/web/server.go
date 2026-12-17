@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/LucaMaroglio/ScribIdea/internal/auth"
@@ -204,6 +205,17 @@ type page struct {
 
 // T traduce un testo dell'interfaccia.
 func (p page) T(text string, args ...any) string { return translate(p.Lang, text, args...) }
+
+// Current indica se la pagina appartiene alla voce di menu.
+func (p page) Current(href string) bool {
+	switch href {
+	case "/":
+		return p.Path == "/" || strings.HasPrefix(p.Path, "/notes")
+	case "/admin":
+		return p.Path == href
+	}
+	return strings.HasPrefix(p.Path, href)
+}
 
 func (p page) Time(t time.Time) string {
 	if p.Lang == "it" {

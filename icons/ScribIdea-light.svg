@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>ScribIdea</title>
+<defs>
+<clipPath id="sagoma"><rect x="136" y="144" width="752" height="736" rx="160" ry="155"/></clipPath>
+<linearGradient id="petrolio" gradientUnits="userSpaceOnUse" x1="150" y1="874" x2="663" y2="361">
+  <stop offset="0%" stop-color="#2b87a0"/>
+  <stop offset="35%" stop-color="#23738c"/>
+  <stop offset="66%" stop-color="#1c627a"/>
+  <stop offset="100%" stop-color="#185870"/>
+</linearGradient>
+<filter id="blurombra-alta" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="6"/></filter>
+<linearGradient id="viola" gradientUnits="userSpaceOnUse" x1="534" y1="350" x2="786" y2="98">
+  <stop offset="0%" stop-color="#3d096d"/>
+  <stop offset="24%" stop-color="#610798"/>
+  <stop offset="38%" stop-color="#8004a9"/>
+  <stop offset="67%" stop-color="#c60191"/>
+  <stop offset="92%" stop-color="#ff007e"/>
+  <stop offset="100%" stop-color="#ff007e"/>
+</linearGradient>
+<radialGradient id="alone" gradientUnits="userSpaceOnUse" cx="726" cy="309" r="155">
+  <stop offset="0%" stop-color="#16ebeb" stop-opacity=".83"/>
+  <stop offset="28%" stop-color="#4ecfeb" stop-opacity=".47"/>
+  <stop offset="57%" stop-color="#53a2e8" stop-opacity=".16"/>
+  <stop offset="100%" stop-color="#6d86e9" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="orlo" gradientUnits="userSpaceOnUse" x1="535" y1="481" x2="658" y2="358">
+  <stop offset="0%" stop-color="#56f6df"/>
+  <stop offset="52%" stop-color="#8a9cd8"/>
+  <stop offset="100%" stop-color="#ba53cc"/>
+</linearGradient>
+<linearGradient id="iride" gradientUnits="userSpaceOnUse" x1="540" y1="450" x2="647" y2="343">
+  <stop offset="0%" stop-color="#02efd2"/>
+  <stop offset="26%" stop-color="#26b8ce"/>
+  <stop offset="57%" stop-color="#577ac9"/>
+  <stop offset="82%" stop-color="#913fc1"/>
+  <stop offset="100%" stop-color="#c450bd"/>
+</linearGradient>
+<linearGradient id="inchiostro" gradientUnits="userSpaceOnUse" x1="-36" y1="-9" x2="45" y2="-363">
+  <stop offset="0" stop-color="#5ffbe6"/>
+  <stop offset=".38" stop-color="#c4fff6"/>
+  <stop offset=".72" stop-color="#b5e6ff"/>
+  <stop offset="1" stop-color="#d9c9ff"/>
+</linearGradient>
+</defs>
+<g clip-path="url(#sagoma)">
+<rect width="1024" height="1024" fill="url(#petrolio)"/>
+<path id="ombra-alta" d="M367 144 C457 158 477 215 475 324 C466 491 536 558 669 552 C795 547 873 571 888 665 L922 81Z" fill="#010f20" transform="translate(0 0)" opacity="0.35" filter="url(#blurombra-alta)"/>
+<path id="angolo-alto" d="M360 144 C478 146 520 230 512 413 C507 480 547 517 613 512 C800 504 885 552 888 665 L920 100Z" fill="url(#viola)" />
+<rect width="1024" height="1024" fill="url(#alone)"/>
+<path id="bordo" d="M360 144 C478 146 520 230 512 413 C507 480 547 517 613 512 C800 504 885 552 888 665 Q887 596 829 542 L476 190 Q432 144 360 144Z" fill="url(#orlo)" />
+<path id="piega" d="M366 144 C487 148 529 233 520 414 C517 476 551 508 614 503 C791 496 883 547 888 665 Q887 596 829 542 L476 190 Q432 144 366 144Z" fill="url(#iride)" />
+<path id="scintilla" d="M727.5 220 C741 285 750 294 815 307.5 C750 321 741 330 727.5 395 C714 330 705 321 640 307.5 C705 294 714 285 727.5 220Z" fill="#03efd2" />
+<g id="scrittura" transform="translate(57 230) scale(.72)">
+  <path d="M261 757 C342 764 382 687 411 715 S382 786 460 752 Q515 728 571 740" stroke="#8ffff1" stroke-width="17" stroke-linecap="round" fill="none"/>
+  <g transform="translate(273 718) rotate(39)" fill="url(#inchiostro)">
+    <path d="M-50 -194 L-43 -323 A43 43 0 0 1 43 -323 L50 -194Z"/>
+    <rect x="-58" y="-177" width="116" height="23" rx="11.5"/>
+    <path d="M-50 -137 H50 L68 -70 L8 0 V-61 A20 20 0 1 0 -8 -61 V0 L-68 -70Z"/>
+  </g>
+</g>
+</g>
+</svg>

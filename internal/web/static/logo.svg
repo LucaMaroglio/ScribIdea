@@ -3,10 +3,10 @@
 <defs>
 <clipPath id="sagoma"><rect x="136" y="144" width="752" height="736" rx="160" ry="155"/></clipPath>
 <linearGradient id="petrolio" gradientUnits="userSpaceOnUse" x1="150" y1="874" x2="663" y2="361">
-  <stop offset="0%" stop-color="#0d3a4d"/>
-  <stop offset="35%" stop-color="#0b3142"/>
-  <stop offset="66%" stop-color="#082c3d"/>
-  <stop offset="100%" stop-color="#052632"/>
+  <stop offset="0%" stop-color="#2b87a0"/>
+  <stop offset="35%" stop-color="#23738c"/>
+  <stop offset="66%" stop-color="#1c627a"/>
+  <stop offset="100%" stop-color="#185870"/>
 </linearGradient>
 <filter id="blurombra-alta" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="6"/></filter>
 <linearGradient id="viola" gradientUnits="userSpaceOnUse" x1="534" y1="350" x2="786" y2="98">
@@ -36,10 +36,10 @@
   <stop offset="100%" stop-color="#c450bd"/>
 </linearGradient>
 <linearGradient id="inchiostro" gradientUnits="userSpaceOnUse" x1="-36" y1="-9" x2="45" y2="-363">
-  <stop offset="0" stop-color="#02e6cd"/>
-  <stop offset=".38" stop-color="#74f6e8"/>
-  <stop offset=".72" stop-color="#61bde6"/>
-  <stop offset="1" stop-color="#a88bf0"/>
+  <stop offset="0" stop-color="#5ffbe6"/>
+  <stop offset=".38" stop-color="#c4fff6"/>
+  <stop offset=".72" stop-color="#b5e6ff"/>
+  <stop offset="1" stop-color="#d9c9ff"/>
 </linearGradient>
 </defs>
 <g clip-path="url(#sagoma)">
@@ -51,7 +51,7 @@
 <path id="piega" d="M366 144 C487 148 529 233 520 414 C517 476 551 508 614 503 C791 496 883 547 888 665 Q887 596 829 542 L476 190 Q432 144 366 144Z" fill="url(#iride)" />
 <path id="scintilla" d="M727.5 220 C741 285 750 294 815 307.5 C750 321 741 330 727.5 395 C714 330 705 321 640 307.5 C705 294 714 285 727.5 220Z" fill="#03efd2" />
 <g id="scrittura" transform="translate(57 230) scale(.72)">
-  <path d="M261 757 C342 764 382 687 411 715 S382 786 460 752 Q515 728 571 740" stroke="#44e7dc" stroke-width="17" stroke-linecap="round" fill="none"/>
+  <path d="M261 757 C342 764 382 687 411 715 S382 786 460 752 Q515 728 571 740" stroke="#8ffff1" stroke-width="17" stroke-linecap="round" fill="none"/>
   <g transform="translate(273 718) rotate(39)" fill="url(#inchiostro)">
     <path d="M-50 -194 L-43 -323 A43 43 0 0 1 43 -323 L50 -194Z"/>
     <rect x="-58" y="-177" width="116" height="23" rx="11.5"/>
