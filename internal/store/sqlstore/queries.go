@@ -24,11 +24,13 @@ type scanner interface{ Scan(dest ...any) error }
 
 // Utenti
 
-const userColumns = `id, username, display_name, email, role, status, password_hash, created_at, approved_at, deleted_at`
+const userColumns = `id, username, display_name, email, role, status, password_hash, created_at, approved_at, deleted_at,
+	totp_secret, totp_step, recovery_codes`
 
 func (q queries) CreateUser(ctx context.Context, u store.User) error {
-	_, err := q.c.ExecContext(ctx, `INSERT INTO users (`+userColumns+`) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-		u.ID, u.Username, u.DisplayName, u.Email, u.Role, u.Status, u.PasswordHash, q.d.time(u.CreatedAt), q.d.timePtr(u.ApprovedAt), q.d.timePtr(u.DeletedAt))
+	_, err := q.c.ExecContext(ctx, `INSERT INTO users (`+userColumns+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		u.ID, u.Username, u.DisplayName, u.Email, u.Role, u.Status, u.PasswordHash, q.d.time(u.CreatedAt), q.d.timePtr(u.ApprovedAt), q.d.timePtr(u.DeletedAt),
+		u.TOTPSecret, u.TOTPStep, strings.Join(u.RecoveryCodes, " "))
 	return q.d.translate(err)
 }
 
@@ -49,7 +51,8 @@ func scanUser(row scanner) (store.User, error) {
 // userFields elenca le destinazioni nell'ordine di userColumns.
 func userFields(u *store.User) []any {
 	return []any{&u.ID, &u.Username, &u.DisplayName, &u.Email, &u.Role, &u.Status, &u.PasswordHash,
-		timeVal{&u.CreatedAt}, timePtr{&u.ApprovedAt}, timePtr{&u.DeletedAt}}
+		timeVal{&u.CreatedAt}, timePtr{&u.ApprovedAt}, timePtr{&u.DeletedAt},
+		&u.TOTPSecret, &u.TOTPStep, words{&u.RecoveryCodes}}
 }
 
 func (q queries) SetUserStatus(ctx context.Context, id string, status store.Status) error {
@@ -296,6 +299,11 @@ func (q queries) SetUserDeleted(ctx context.Context, id string, at *time.Time) e
 
 func (q queries) SetUserPassword(ctx context.Context, id, hash string) error {
 	return q.execOne(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, hash, id)
+}
+
+func (q queries) SetUserTOTP(ctx context.Context, id, secret string, step int64, recovery []string) error {
+	return q.execOne(ctx, `UPDATE users SET totp_secret = ?, totp_step = ?, recovery_codes = ? WHERE id = ?`,
+		secret, step, strings.Join(recovery, " "), id)
 }
 
 func (q queries) PurgeUser(ctx context.Context, id string) error {

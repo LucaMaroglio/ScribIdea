@@ -49,6 +49,17 @@
 <p>{{.T "No account yet?"}} <a href="/register">{{.T "Create an account"}}</a></p>
 </section>{{end}}
 
+{{define "code"}}<section class="narrow">
+<h1>{{.Title}}</h1>
+<p>{{.T "Enter the code shown by the app on your phone, or one of your recovery codes."}}</p>
+<form method="post" action="/login/code">
+<input type="hidden" name="login" value="{{.Data}}">
+<label>{{.T "Code"}}<input name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="20" required autofocus></label>
+<button>{{.T "Sign in"}}</button>
+</form>
+<p><a href="/login">{{.T "Cancel"}}</a></p>
+</section>{{end}}
+
 {{define "register"}}<section class="narrow">
 <h1>{{.Title}}</h1>
 {{if .Data.Approval}}<p>{{.T "An administrator must approve your request before you can use the service."}}</p>{{end}}
@@ -171,12 +182,45 @@
 <p class="muted">{{.T "All your web sessions will be closed."}}</p>
 <button>{{.T "Change password"}}</button>
 </form>
+<h2>{{.T "Two-step verification"}}</h2>
+{{if .User.TOTP}}<p>{{.T "On: to sign in you also need a code from the app on your phone."}} {{.T "Recovery codes left: %d." (len .User.RecoveryCodes)}}</p>
+<details class="confirm"><summary>{{.T "Turn off"}}</summary>
+<form class="card" method="post" action="/account/totp/off">
+<label>{{.T "Current password"}}<input name="password" type="password" autocomplete="current-password" required></label>
+<label>{{.T "Code"}} <small>{{.T "from the app, or a recovery code"}}</small><input name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="20" required></label>
+<button class="danger">{{.T "Turn off"}}</button>
+</form></details>
+{{else}}<p>{{.T "Off: to sign in you only need the password. With two-step verification you also need a code from an app on your phone."}}</p>
+<a class="button second" href="/account/totp">{{.T "Turn on"}}</a>{{end}}
 <h2>{{.T "Recent activity"}}</h2>
 <div class="scroll"><table>
 <tr><th>{{.T "When"}}</th><th>{{.T "Operation"}}</th><th>{{.T "Client"}}</th></tr>
 {{range .Data.Entries}}<tr><td>{{$.Time .CreatedAt}}</td><td>{{$.Action .Action}}</td><td>{{.Client}}</td></tr>
 {{else}}<tr><td colspan="3">{{.T "No operations."}}</td></tr>{{end}}
 </table></div>{{end}}
+
+{{define "totp"}}<p><a href="/account">← {{.T "Back"}}</a></p>
+<h1>{{.Title}}</h1>
+<p>{{.T "Scan this code with an authenticator app, such as Google Authenticator, Aegis or 2FAS."}}</p>
+<svg class="qr" role="img" aria-label="{{.T "QR code"}}" viewBox="0 0 {{.Data.QR.Size}} {{.Data.QR.Size}}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path fill="#000" d="{{.Data.QR.Path}}"/></svg>
+<p>{{.T "If you cannot scan it, type this key in the app:"}}</p>
+<pre>{{.Data.Secret}}</pre>
+<form class="card" method="post" action="/account/totp">
+<input type="hidden" name="secret" value="{{.Data.Secret}}">
+<label>{{.T "Current password"}}<input name="password" type="password" autocomplete="current-password" required></label>
+<label>{{.T "Code shown by the app"}}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+<p class="muted">{{.T "Your other web sessions will be closed. The tokens of your clients keep working."}}</p>
+<button>{{.T "Turn on"}}</button>
+</form>{{end}}
+
+{{define "recovery"}}<h1>{{.Title}}</h1>
+<p class="flash" role="status">{{.T "Two-step verification is on."}}</p>
+<section class="secret">
+<p>{{.T "Keep these codes in a safe place, not on your phone. Each of them replaces the app once, if you lose your phone."}}</p>
+<p>{{.T "Copy them now: they cannot be shown again."}}</p>
+<pre>{{.Data}}</pre>
+</section>
+<p><a class="button" href="/account">{{.T "I have saved them"}}</a></p>{{end}}
 
 {{define "status"}}{{$d := .Data}}<h1>{{.Title}}</h1>
 <dl>
@@ -239,6 +283,7 @@
 <dt>{{.T "Role"}}</dt><dd>{{.T (print $u.Role)}}</dd>
 {{with $u.DisplayName}}<dt>{{$.T "Full name"}}</dt><dd>{{.}}</dd>{{end}}
 {{with $u.Email}}<dt>{{$.T "Email"}}</dt><dd>{{.}}</dd>{{end}}
+<dt>{{.T "Two-step verification"}}</dt><dd>{{if $u.TOTP}}{{.T "on"}}{{else}}{{.T "off"}}{{end}}</dd>
 <dt>{{.T "Member since"}}</dt><dd>{{.Time $u.CreatedAt}}</dd>
 </dl>
 {{if .Data.Self}}<p class="notice">{{.T "This is your own account: manage it from the Account page."}}</p>
@@ -253,6 +298,7 @@
 {{if eq $u.Status "blocked"}}<form method="post" action="{{$base}}/unblock"><button class="second">{{.T "Unblock"}}</button></form>
 {{else}}<form method="post" action="{{$base}}/block"><button class="second">{{.T "Block"}}</button></form>{{end}}
 <form method="post" action="{{$base}}/password"><button class="second">{{.T "Reset password"}}</button></form>
+{{if $u.TOTP}}<form method="post" action="{{$base}}/totp"><button class="second">{{.T "Turn off two-step verification"}}</button></form>{{end}}
 <form method="post" action="{{$base}}/delete"><button class="second">{{.T "Delete user"}}</button></form>{{end}}
 </div>{{end}}
 <h2>{{.T "Tokens"}}</h2>

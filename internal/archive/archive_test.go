@@ -43,8 +43,9 @@ func TestMoveBetweenDatabases(t *testing.T) {
 	ctx := t.Context()
 	src := openSQLite(t)
 	a := authFor(src)
-	_, err := a.AddUser(ctx, auth.CLI, auth.NewUser{Username: "anna", Password: "una password", Admin: true})
+	u, err := a.AddUser(ctx, auth.CLI, auth.NewUser{Username: "anna", Password: "una password", Admin: true})
 	check(t, err)
+	check(t, src.SetUserTOTP(ctx, u.ID, auth.NewTOTPSecret(), 1, []string{"h1", "h2"}))
 	secret, _, err := a.CreateToken(ctx, auth.CLI, auth.NewToken{Username: "anna", Name: "mac"})
 	check(t, err)
 	p, err := a.Authenticate(ctx, secret)
@@ -78,6 +79,9 @@ func TestMoveBetweenDatabases(t *testing.T) {
 			}
 			p, err := authFor(dst).Authenticate(ctx, secret)
 			check(t, err)
+			if in, err := authFor(dst).Login(ctx, "anna", "una password"); err != nil || in.Pending == "" {
+				t.Fatalf("verifica in due passaggi persa: %v", err)
+			}
 			if found, err := notes.New(dst, 1000, 0).Search(ctx, p, "martedi citta", 0); err != nil || len(found) != 1 {
 				t.Fatalf("ricerca: %v %v", found, err)
 			}

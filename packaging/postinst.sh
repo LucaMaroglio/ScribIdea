@@ -8,6 +8,13 @@ if ! getent passwd scribidea >/dev/null; then
 fi
 # Cartella pronta anche per i comandi eseguiti prima dell'avvio del servizio.
 install -d -m 0750 -o scribidea -g scribidea /var/lib/scribidea
+# La configurazione può contenere la password del database: la leggono solo root
+# e il servizio. Se il gruppo è già stato cambiato, i permessi non si toccano.
+config=/etc/scribidea/config.yaml
+if [ -f "$config" ] && [ "$(stat -c %G "$config")" = root ]; then
+	chgrp scribidea "$config"
+	chmod u=rw,g=r,o= "$config"
+fi
 
 # Rispetta la scelta di chi ha disabilitato il servizio.
 deb-systemd-helper unmask scribidea.service >/dev/null || true

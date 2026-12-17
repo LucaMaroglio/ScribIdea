@@ -47,6 +47,7 @@ Usage:
   scribidea user add <username> [--admin] [--name <display name>] [--email <address>]
   scribidea user list
   scribidea user password <username>         reads the password from the terminal or stdin
+  scribidea user totp-off <username>         turns off two-step verification
   scribidea token create <username> <client> [--read-only] [--expires <days>d]
   scribidea token list <username>
   scribidea token revoke <token id>
@@ -157,6 +158,26 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 				return err
 			}
 			fmt.Fprintf(stdout, "Password of %s changed\n", u.Username)
+			return nil
+		})
+
+	case "user totp-off":
+		pos, err := parse(fs, rest, 1)
+		if err != nil {
+			return err
+		}
+		return withStore(ctx, *cfgPath, stderr, func(e env) error {
+			u, err := e.store.UserByUsername(ctx, strings.ToLower(pos[0]))
+			if errors.Is(err, store.ErrNotFound) {
+				return fmt.Errorf("user %q not found", pos[0])
+			}
+			if err != nil {
+				return err
+			}
+			if err := e.auth.ResetTOTP(ctx, auth.CLI, u.ID); err != nil {
+				return err
+			}
+			fmt.Fprintf(stdout, "Two-step verification of %s turned off\n", u.Username)
 			return nil
 		})
 

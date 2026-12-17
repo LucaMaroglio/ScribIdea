@@ -27,30 +27,50 @@ const (
 	maxPending = 200
 )
 
+// ErrLoginExpired indica che l'accesso va ripetuto dalla password.
+var ErrLoginExpired = errPending
+
+// SignIn è l'esito di Login: una sessione oppure, con la verifica in due
+// passaggi, un accesso da completare con LoginCode.
+type SignIn struct{ Session, Pending string }
+
 // Login verifica le credenziali e apre una sessione. Anche un utente in attesa
 // può entrare, ma solo per vedere lo stato della propria richiesta.
-func (s *Service) Login(ctx context.Context, username, password string) (string, error) {
+func (s *Service) Login(ctx context.Context, username, password string) (SignIn, error) {
 	u, err := s.store.UserByUsername(ctx, strings.ToLower(strings.TrimSpace(username)))
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
-		return "", err
+		return SignIn{}, err
 	}
 	if !verifyPassword(u.PasswordHash, password) || !mayEnter(u) {
-		return "", input.Errorf("wrong username or password")
+		return SignIn{}, input.Errorf("wrong username or password")
 	}
+	if u.TOTP() {
+		return SignIn{Pending: s.newPending(u)}, nil
+	}
+	var session string
+	err = s.store.InTx(ctx, func(q store.Queries) error {
+		session, err = s.newSession(ctx, q, u.ID, "session.login")
+		return err
+	})
+	return SignIn{Session: session}, err
+}
+
+// newSession apre una sessione; action vuota: nessuna voce nel registro.
+func (s *Service) newSession(ctx context.Context, q store.Queries, userID, action string) (string, error) {
 	raw := make([]byte, tokenBytes)
 	rand.Read(raw)
 	secret := base64.RawURLEncoding.EncodeToString(raw)
 	now := s.now()
-	err = s.store.InTx(ctx, func(q store.Queries) error {
-		if err := q.DeleteExpiredSessions(ctx, now); err != nil {
-			return err
-		}
-		if err := q.CreateSession(ctx, store.Session{Hash: hash(secret), UserID: u.ID, CreatedAt: now, ExpiresAt: now.Add(SessionTTL)}); err != nil {
-			return err
-		}
-		return s.audit(ctx, q, Actor{u.ID, ClientWeb}, u.ID, "session.login", "")
-	})
-	return secret, err
+	if err := q.DeleteExpiredSessions(ctx, now); err != nil {
+		return "", err
+	}
+	if err := q.CreateSession(ctx, store.Session{Hash: hash(secret), UserID: userID, CreatedAt: now, ExpiresAt: now.Add(SessionTTL)}); err != nil {
+		return "", err
+	}
+	if action == "" {
+		return secret, nil
+	}
+	return secret, s.audit(ctx, q, Actor{userID, ClientWeb}, userID, action, "")
 }
 
 func mayEnter(u store.User) bool { return u.DeletedAt == nil && u.Status != store.StatusBlocked }
@@ -133,7 +153,7 @@ func (s *Service) SetRegistrationMode(ctx context.Context, by Actor, mode string
 // ChangePassword richiede la password attuale e chiude le altre sessioni.
 func (s *Service) ChangePassword(ctx context.Context, u store.User, current, next string) error {
 	if !verifyPassword(u.PasswordHash, current) {
-		return input.Errorf("the current password is wrong")
+		return errPassword
 	}
 	return s.SetPassword(ctx, Actor{u.ID, ClientWeb}, u.ID, next)
 }

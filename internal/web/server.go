@@ -93,6 +93,7 @@ func NewHandler(st store.Store, a *auth.Service, n *notes.Service, o Options) (h
 
 	on("GET /login", public, s.loginForm)
 	on("POST /login", public, s.login)
+	on("POST /login/code", public, s.loginCode)
 	on("POST /logout", public, s.logout)
 	on("GET /register", public, s.registerForm)
 	on("POST /register", public, s.register)
@@ -115,6 +116,9 @@ func NewHandler(st store.Store, a *auth.Service, n *notes.Service, o Options) (h
 	on("POST /tokens/{id}/revoke", member, s.tokenRevoke)
 	on("GET /account", member, s.account)
 	on("POST /account/password", member, s.accountPassword)
+	on("GET /account/totp", member, s.totpForm)
+	on("POST /account/totp", member, s.totpEnable)
+	on("POST /account/totp/off", member, s.totpDisable)
 
 	on("GET /admin", admin, s.status)
 	on("POST /admin/backup", admin, s.backup)

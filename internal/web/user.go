@@ -4,6 +4,7 @@
 package web
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -33,15 +34,38 @@ func (s *server) login(r *request) error {
 	if !s.logins.Allow(ip) {
 		return s.render(r, http.StatusTooManyRequests, "login", "Sign in", username, errTooMany)
 	}
-	secret, err := s.auth.Login(r.Context(), username, r.FormValue("password"))
+	in, err := s.auth.Login(r.Context(), username, r.FormValue("password"))
 	if err != nil {
 		// Il nome utente non va nel log: potrebbe essere una password scritta
 		// nel campo sbagliato.
 		s.Log.Warn("web sign-in failed", "ip", ip)
 		return s.form(r, "login", "Sign in", username, err)
 	}
-	s.setCookie(r, secret, int(auth.SessionTTL.Seconds()))
+	if in.Pending != "" {
+		return s.render(r, http.StatusOK, "code", "Verification code", in.Pending, nil)
+	}
+	s.setSession(r, in.Session)
 	return r.redirect("/", "")
+}
+
+// loginCode riceve il secondo passaggio; l'accesso in corso viaggia in un campo
+// nascosto.
+func (s *server) loginCode(r *request) error {
+	pending := r.FormValue("login")
+	session, err := s.auth.LoginCode(r.Context(), pending, r.FormValue("code"))
+	if errors.Is(err, auth.ErrLoginExpired) {
+		return s.form(r, "login", "Sign in", "", err)
+	}
+	if err != nil {
+		s.Log.Warn("web verification code rejected", "ip", httpx.ClientIP(r.Request, s.BehindProxy))
+		return s.form(r, "code", "Verification code", pending, err)
+	}
+	s.setSession(r, session)
+	return r.redirect("/", "")
+}
+
+func (s *server) setSession(r *request, secret string) {
+	s.setCookie(r, secret, int(auth.SessionTTL.Seconds()))
 }
 
 func (s *server) setCookie(r *request, value string, maxAge int) {

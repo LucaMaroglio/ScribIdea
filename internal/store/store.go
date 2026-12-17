@@ -42,7 +42,16 @@ type User struct {
 	CreatedAt    time.Time
 	ApprovedAt   *time.Time
 	DeletedAt    *time.Time // cancellazione logica
+
+	// Verifica in due passaggi; TOTPSecret vuoto: non attiva. TOTPStep è
+	// l'ultimo intervallo usato, RecoveryCodes gli hash dei codici rimasti.
+	TOTPSecret    string
+	TOTPStep      int64
+	RecoveryCodes []string
 }
+
+// TOTP indica se l'accesso web richiede anche il codice.
+func (u User) TOTP() bool { return u.TOTPSecret != "" }
 
 // Active indica se l'utente può usare il servizio.
 func (u User) Active() bool { return u.Status == StatusActive && u.DeletedAt == nil }
@@ -145,6 +154,7 @@ type Queries interface {
 	ApproveUser(ctx context.Context, id string, at time.Time) error
 	SetUserDeleted(ctx context.Context, id string, at *time.Time) error
 	SetUserPassword(ctx context.Context, id, hash string) error
+	SetUserTOTP(ctx context.Context, id, secret string, step int64, recovery []string) error
 	// PurgeUser elimina definitivamente l'utente con note, token e sessioni.
 	PurgeUser(ctx context.Context, id string) error
 

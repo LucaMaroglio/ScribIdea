@@ -41,6 +41,7 @@ incorporato: non serve installare altro. In alternativa si possono usare
   ripristinarle dal cestino e gestire i token;
 - le ultime 20 versioni di ogni nota, ripristinabili dall'interfaccia web;
 - registrazione degli utenti, aperta o con approvazione di un amministratore;
+- verifica in due passaggi (TOTP) facoltativa per l'interfaccia web;
 - registro di ogni modifica a note, utenti e token;
 - backup con il servizio in funzione, esportazione e importazione;
 - SQLite, PostgreSQL o MariaDB, con la possibilità di spostare i dati dall'uno

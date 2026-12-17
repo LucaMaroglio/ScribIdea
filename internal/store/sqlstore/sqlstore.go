@@ -205,3 +205,18 @@ func (v timePtr) Scan(src any) error {
 	*v.t = &t
 	return nil
 }
+
+// words legge un elenco salvato come parole separate da spazi.
+type words struct{ list *[]string }
+
+func (v words) Scan(src any) error {
+	var s sql.NullString
+	if err := s.Scan(src); err != nil {
+		return err
+	}
+	*v.list = nil
+	if s.String != "" {
+		*v.list = strings.Fields(s.String)
+	}
+	return nil
+}

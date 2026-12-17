@@ -23,7 +23,8 @@ contents:
   - src: packaging/config.yaml
     dst: /etc/scribidea/config.yaml
     type: config
-    file_info: {mode: 0644}
+    # postinst lo assegna al gruppo del servizio, che qui può non esistere ancora.
+    file_info: {mode: 0640}
   - src: packaging/scribidea.service
     dst: /usr/lib/systemd/system/scribidea.service
     file_info: {mode: 0644}

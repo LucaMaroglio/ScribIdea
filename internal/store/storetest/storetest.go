@@ -83,7 +83,8 @@ func testUsers(t *testing.T, s store.Store) {
 	ctx := t.Context()
 	approved := base.Add(time.Hour)
 	u := store.User{ID: store.NewID(), Username: "anna", DisplayName: "Anna È", Email: "anna@example.com",
-		Role: store.RoleAdmin, Status: store.StatusActive, PasswordHash: "x", CreatedAt: base, ApprovedAt: &approved}
+		Role: store.RoleAdmin, Status: store.StatusActive, PasswordHash: "x", CreatedAt: base, ApprovedAt: &approved,
+		TOTPSecret: "S", TOTPStep: 60_000_000, RecoveryCodes: []string{"a", "b"}}
 	check(t, s.CreateUser(ctx, u))
 	got, err := s.UserByUsername(ctx, "anna")
 	check(t, err)
@@ -94,9 +95,11 @@ func testUsers(t *testing.T, s store.Store) {
 	wantErr(t, s.CreateUser(ctx, dup), store.ErrConflict)
 
 	check(t, s.SetUserStatus(ctx, u.ID, store.StatusBlocked))
+	check(t, s.SetUserTOTP(ctx, u.ID, "", 0, nil))
 	got, err = s.UserByID(ctx, u.ID)
 	check(t, err)
-	equal(t, got.Status, store.StatusBlocked)
+	u.Status, u.TOTPSecret, u.TOTPStep, u.RecoveryCodes = store.StatusBlocked, "", 0, nil
+	equal(t, got, u)
 
 	_, err = s.UserByUsername(ctx, "nessuno")
 	wantErr(t, err, store.ErrNotFound)

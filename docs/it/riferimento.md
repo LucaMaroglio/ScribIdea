@@ -10,11 +10,12 @@
 | `scribidea user add <utente>` | Crea un utente attivo. Opzioni: `--admin`, `--name`, `--email` |
 | `scribidea user list` | Elenca gli utenti con stato e numero di note |
 | `scribidea user password <utente>` | Imposta la password per l'interfaccia web e chiude le sessioni web dell'utente. La legge dal terminale o dallo standard input |
+| `scribidea user totp-off <utente>` | Disattiva la verifica in due passaggi di chi ha perso sia il telefono sia i codici di recupero |
 | `scribidea token create <utente> <client>` | Crea un token e lo mostra una sola volta. Opzioni: `--read-only`, `--expires 90d` |
 | `scribidea token list <utente>` | Elenca i token con id, stato e ultimo utilizzo |
 | `scribidea token revoke <id token>` | Revoca un token, con effetto immediato |
 | `scribidea backup` | Salva tutti i dati nella cartella dei backup e mostra il percorso del file |
-| `scribidea export <file>` | Scrive tutti i dati in righe JSON. Password e token sono presenti solo come hash |
+| `scribidea export <file>` | Scrive tutti i dati in righe JSON. Password e token sono presenti solo come hash, le chiavi della verifica in due passaggi in chiaro |
 | `scribidea import <file>` | Carica un'esportazione in un database senza utenti |
 | `scribidea version` | Mostra la versione |
 
@@ -105,13 +106,14 @@ I client si collegano a `https://mcp.example.com/mcp`; gli utenti aprono
 
 ## Interfaccia web
 
-Ogni utente gestisce le proprie note, il cestino, i token e la password. Gli
-amministratori hanno anche queste pagine:
+Ogni utente gestisce le proprie note, il cestino, i token, la password e la
+verifica in due passaggi. Gli amministratori hanno anche queste pagine:
 
 - **Stato**: versione, numero di utenti e note, ultime chiamate MCP, modalità di
   registrazione e backup;
 - **Utenti**: creare, approvare, bloccare, eliminare e ripristinare utenti,
-  reimpostare password, revocare token e leggere le note;
+  reimpostare password, disattivare la verifica in due passaggi, revocare token e
+  leggere le note;
 - **Registro**: tutte le operazioni registrate.
 
 Il blocco di un utente interrompe subito le sue sessioni web e i suoi token.
@@ -121,6 +123,23 @@ sempre insieme alle sue note.
 L'interfaccia è in italiano o in inglese, secondo la lingua del browser. Le
 sessioni durano 7 giorni. L'accesso è limitato a 10 tentativi ogni 10 minuti per
 ciascun indirizzo, la registrazione a 5 ogni ora.
+
+### Verifica in due passaggi
+
+È facoltativa: ogni utente può attivarla dalla pagina *Account*. Da quel momento,
+dopo la password, l'accesso richiede un codice di 6 cifre prodotto da un'app di
+autenticazione (TOTP, lo standard usato da Google Authenticator, Aegis, 2FAS e
+altre). I client MCP non cambiano: continuano a usare i propri token.
+
+All'attivazione vengono mostrati una sola volta 10 codici di recupero; ognuno
+sostituisce l'app una volta. Senza telefono e senza codici, un altro
+amministratore può disattivare la verifica dalla pagina dell'utente, oppure si
+può usare da terminale `scribidea user totp-off`.
+
+I codici dipendono dall'ora: l'orologio del server deve essere corretto. I codici
+errati sono limitati a circa 10 ogni 30 minuti per utente e finiscono nel
+registro, perché indicano che qualcuno conosce la password. Il database, i backup
+e le esportazioni contengono le chiavi che generano i codici: vanno protetti.
 
 ## Backup e ripristino
 

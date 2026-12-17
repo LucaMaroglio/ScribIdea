@@ -10,11 +10,12 @@
 | `scribidea user add <username>` | Creates an active user. Options: `--admin`, `--name`, `--email` |
 | `scribidea user list` | Lists users with their status and number of notes |
 | `scribidea user password <username>` | Sets the password for the web interface and closes the user's web sessions. Reads it from the terminal or from standard input |
+| `scribidea user totp-off <username>` | Turns off two-step verification for a user who has lost both the phone and the recovery codes |
 | `scribidea token create <username> <client>` | Creates a token and prints it once. Options: `--read-only`, `--expires 90d` |
 | `scribidea token list <username>` | Lists tokens with their id, status and last use |
 | `scribidea token revoke <token id>` | Revokes a token, with immediate effect |
 | `scribidea backup` | Saves all the data to the backup folder and prints the path of the file |
-| `scribidea export <file>` | Writes all the data as JSON lines. Passwords and tokens are included as hashes only |
+| `scribidea export <file>` | Writes all the data as JSON lines. Passwords and tokens are included as hashes only, the keys of two-step verification in clear |
 | `scribidea import <file>` | Loads an export into a database without users |
 | `scribidea version` | Prints the version |
 
@@ -105,13 +106,14 @@ set the client address in `X-Forwarded-For`.
 
 ## Web interface
 
-Each user manages their own notes, trash, tokens and password. Administrators
+Each user manages their own notes, trash, tokens, password and two-step
+verification. Administrators
 also have these pages:
 
 - **Status**: version, number of users and notes, latest MCP calls, registration
   mode and backups;
 - **Users**: create, approve, block, delete and restore users, reset passwords,
-  revoke tokens and read notes;
+  turn off two-step verification, revoke tokens and read notes;
 - **Log**: all recorded operations.
 
 Blocking a user immediately stops their web sessions and tokens. Deleting a user
@@ -120,6 +122,23 @@ can be undone, until the user is deleted forever together with their notes.
 The interface is in Italian or English, depending on the browser language.
 Sessions last 7 days. Sign-in is limited to 10 attempts every 10 minutes for
 each address, registration to 5 every hour.
+
+### Two-step verification
+
+It is optional: each user can turn it on from the *Account* page. Signing in then
+requires, after the password, a 6-digit code from an authenticator app (TOTP, the
+standard used by Google Authenticator, Aegis, 2FAS and others). MCP clients are
+not affected: they keep using their tokens.
+
+When it is turned on, 10 recovery codes are shown once; each of them replaces the
+app one time. Without phone and codes, another administrator can turn off the
+verification from the page of the user, or `scribidea user totp-off` can do it
+from the terminal.
+
+Codes depend on the time: the clock of the server must be right. Wrong codes are
+limited to about 10 every 30 minutes for each user and are written in the log,
+because they mean that someone knows the password. The database, its backups and
+exports contain the keys that generate the codes: protect them.
 
 ## Backup and restore
 

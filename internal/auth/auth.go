@@ -15,10 +15,12 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/LucaMaroglio/ScribIdea/internal/httpx"
 	"github.com/LucaMaroglio/ScribIdea/internal/input"
 	"github.com/LucaMaroglio/ScribIdea/internal/store"
 )
@@ -71,10 +73,15 @@ type Service struct {
 	now   func() time.Time
 	// defaultMode vale finché l'amministratore non sceglie una modalità.
 	defaultMode string
+
+	mu      sync.Mutex
+	pending map[string]pendingLogin // per hash
+	codes   *httpx.Limiter          // tentativi di codice, per utente
 }
 
 func New(s store.Store, log *slog.Logger, registrationMode string) *Service {
-	return &Service{store: s, log: log, now: store.Now, defaultMode: registrationMode}
+	return &Service{store: s, log: log, now: store.Now, defaultMode: registrationMode,
+		pending: map[string]pendingLogin{}, codes: httpx.NewLimiter(10, 30*time.Minute)}
 }
 
 type NewUser struct {

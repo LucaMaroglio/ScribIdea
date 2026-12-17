@@ -69,6 +69,8 @@ func TestCommands(t *testing.T) {
 	if out := ok("user", "list"); !strings.Contains(out, "anna") || !strings.Contains(out, "not set") {
 		t.Errorf("elenco utenti %q", out)
 	}
+	fail("not found", "user", "totp-off", "bruno")
+	fail("is not on", "user", "totp-off", "anna")
 	if _, err := os.Stat(strings.TrimSpace(ok("backup"))); err != nil {
 		t.Error(err)
 	}

@@ -39,6 +39,7 @@ It is written in Go and consists of a single executable with an embedded
   from the trash and manage tokens;
 - the last 20 versions of each note, restorable from the web interface;
 - user registration, open or subject to approval by an administrator;
+- optional two-step verification (TOTP) for the web interface;
 - log of every change to notes, users and tokens;
 - backup while the service is running, export and import;
 - SQLite, PostgreSQL or MariaDB, with a way to move the data between them.

@@ -40,10 +40,8 @@ database:
   #   sudo -u scribidea scribidea export /var/lib/scribidea/data.jsonl
   #   sudo -u scribidea scribidea import /var/lib/scribidea/data.jsonl
   #
-  # This file can be read by every user of this machine. Before writing a
-  # password in it:
-  #   sudo chown root:scribidea /etc/scribidea/config.yaml
-  #   sudo chmod 640 /etc/scribidea/config.yaml
+  # Only root and the service can read this file: keep it that way, because it
+  # will contain the password of the database.
 
   # --- SQLite: the path of the file.
   driver: sqlite

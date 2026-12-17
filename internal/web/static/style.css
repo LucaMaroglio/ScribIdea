@@ -70,6 +70,7 @@ summary { cursor: pointer; }
 .badge { padding: .1rem .6rem; border-radius: 1rem; color: var(--pop); background: var(--pop-soft); font-weight: 600; white-space: nowrap; }
 .secret { padding: 1rem 1.2rem; border: 2px solid var(--pop); border-radius: .5rem; background: var(--card); }
 .secret h2 { margin-top: 0; }
+.qr { display: block; width: 14rem; max-width: 100%; height: auto; margin: 1rem 0; border-radius: .5rem; }
 pre { padding: .7rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); border-radius: .4rem; font: .9rem/1.5 ui-monospace, monospace; user-select: all; }
 
 .scroll { overflow-x: auto; }
