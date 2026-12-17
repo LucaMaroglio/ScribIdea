@@ -5,6 +5,7 @@ package notes
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -28,11 +29,11 @@ func setup(t *testing.T) (*Service, store.Store, auth.Principal) {
 	if err := st.Migrate(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	u, err := auth.New(st, slog.New(slog.NewTextHandler(io.Discard, nil))).AddUser(t.Context(), auth.NewUser{Username: "anna"})
+	u, err := auth.New(st, slog.New(slog.NewTextHandler(io.Discard, nil)), auth.ModeApproval).AddUser(t.Context(), auth.CLI, auth.NewUser{Username: "anna"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return New(st, 1000), st, auth.Principal{UserID: u.ID, Client: "mac", Scopes: []string{auth.ScopeRead, auth.ScopeWrite}}
+	return New(st, 1000, 3), st, auth.Principal{UserID: u.ID, Client: "mac", Scopes: []string{auth.ScopeRead, auth.ScopeWrite}}
 }
 
 func wantInputErr(t *testing.T, err error, text string) {
@@ -79,7 +80,7 @@ func TestLifecycleAndAudit(t *testing.T) {
 	_, err = s.Get(ctx, p, n.ID)
 	wantInputErr(t, err, "not found")
 
-	log, err := st.ListAudit(ctx, p.UserID, 10)
+	log, err := st.ListAudit(ctx, p.UserID, 10, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,5 +154,65 @@ func TestListDatesAreInclusive(t *testing.T) {
 		if err != nil || total != c.want {
 			t.Errorf("%+v: %d (%v)", c, total, err)
 		}
+	}
+}
+
+func TestRevisions(t *testing.T) {
+	s, _, p := setup(t)
+	ctx := t.Context()
+	n, err := s.Save(ctx, p, "titolo", "versione 0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i <= KeepRevisions+5; i++ {
+		if _, err := s.Update(ctx, p, n.ID, "", fmt.Sprintf("versione %d", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Una modifica che non cambia nulla non crea versioni.
+	if _, err := s.Update(ctx, p, n.ID, "titolo", ""); err != nil {
+		t.Fatal(err)
+	}
+	revs, err := s.Revisions(ctx, p, n.ID)
+	if err != nil || len(revs) != KeepRevisions || revs[0].Content != "versione 24" {
+		t.Fatalf("%d versioni, %v", len(revs), err)
+	}
+	got, err := s.Revert(ctx, p, n.ID, revs[0].ID)
+	if err != nil || got.Content != "versione 24" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if revs, _ = s.Revisions(ctx, p, n.ID); revs[0].Content != "versione 25" {
+		t.Fatalf("la versione sostituita non è nello storico: %q", revs[0].Content)
+	}
+}
+
+func TestQuotaAndTrash(t *testing.T) {
+	s, _, p := setup(t)
+	ctx := t.Context()
+	var id string
+	for range 3 {
+		n, err := s.Save(ctx, p, "", "testo")
+		if err != nil {
+			t.Fatal(err)
+		}
+		id = n.ID
+	}
+	if err := s.Delete(ctx, p, id); err != nil {
+		t.Fatal(err)
+	}
+	_, err := s.Save(ctx, p, "", "testo")
+	wantInputErr(t, err, "limit of 3 notes")
+	if err := s.Restore(ctx, p, id); err != nil {
+		t.Fatal(err)
+	}
+	wantInputErr(t, s.Purge(ctx, p, id), "not found") // non è nel cestino
+	if err := s.Delete(ctx, p, id); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.EmptyTrash(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Save(ctx, p, "", "testo"); err != nil {
+		t.Fatal(err)
 	}
 }

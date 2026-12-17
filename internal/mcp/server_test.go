@@ -36,8 +36,8 @@ func setup(t *testing.T) fixture {
 	t.Cleanup(func() { st.Close() })
 	check(t, st.Migrate(t.Context()))
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	a := auth.New(st, log)
-	srv := httptest.NewServer(NewHandler(a, notes.New(st, 10_000), Options{
+	a := auth.New(st, log, auth.ModeApproval)
+	srv := httptest.NewServer(NewHandler(a, notes.New(st, 10_000, 0), Options{
 		Version: "test", AllowedHosts: []string{"notes.example.com"}, MaxContentBytes: 10_000, Log: log,
 	}))
 	t.Cleanup(srv.Close)
@@ -53,14 +53,14 @@ func check(t *testing.T, err error) {
 
 func (f fixture) user(t *testing.T, name string) store.User {
 	t.Helper()
-	u, err := f.auth.AddUser(t.Context(), auth.NewUser{Username: name})
+	u, err := f.auth.AddUser(t.Context(), auth.CLI, auth.NewUser{Username: name})
 	check(t, err)
 	return u
 }
 
 func (f fixture) token(t *testing.T, in auth.NewToken) (string, store.Token) {
 	t.Helper()
-	secret, tok, err := f.auth.CreateToken(t.Context(), in)
+	secret, tok, err := f.auth.CreateToken(t.Context(), auth.CLI, in)
 	check(t, err)
 	return secret, tok
 }
@@ -236,7 +236,7 @@ func TestAuthentication(t *testing.T) {
 	want("senza token", "", 401)
 	want("token inventato", "scribidea_inventato", 401)
 	want("prima della revoca", revoked, 200)
-	check(t, f.auth.RevokeToken(ctx, tok.ID))
+	check(t, f.auth.RevokeToken(ctx, auth.CLI, "", tok.ID))
 	want("token revocato", revoked, 401)
 	time.Sleep(5 * time.Millisecond)
 	want("token scaduto", short, 401)
@@ -274,5 +274,25 @@ func TestHostAndOrigin(t *testing.T) {
 		if got != c.want {
 			t.Errorf("%+v: stato %d", c, got)
 		}
+	}
+}
+
+// Il limite vale per singolo token e non blocca gli altri client.
+func TestRateLimit(t *testing.T) {
+	f := setup(t)
+	f.user(t, "anna")
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	srv := httptest.NewServer(NewHandler(f.auth, notes.New(f.store, 1000, 0), Options{RequestsPerMinute: 2, MaxContentBytes: 1000, Log: log}))
+	t.Cleanup(srv.Close)
+	f.url = srv.URL
+	first, _ := f.token(t, auth.NewToken{Username: "anna", Name: "uno"})
+	second, _ := f.token(t, auth.NewToken{Username: "anna", Name: "due"})
+	for i, want := range []int{200, 200, 429} {
+		if got := f.status(t, first, nil); got != want {
+			t.Errorf("richiesta %d: stato %d, atteso %d", i+1, got, want)
+		}
+	}
+	if got := f.status(t, second, nil); got != 200 {
+		t.Errorf("altro token: stato %d", got)
 	}
 }

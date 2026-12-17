@@ -20,6 +20,8 @@ func Run(t *testing.T, open func(t *testing.T) store.Store) {
 	tests := map[string]func(*testing.T, store.Store){
 		"Migrate": testMigrate, "Users": testUsers, "Tokens": testTokens, "Notes": testNotes,
 		"Isolation": testIsolation, "List": testList, "Search": testSearch, "Tx": testTx, "Audit": testAudit,
+		"UserAdmin": testUserAdmin, "Sessions": testSessions, "Settings": testSettings,
+		"Trash": testTrash, "Revisions": testRevisions, "Purge": testPurge,
 	}
 	for name, fn := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -235,14 +237,20 @@ func testTx(t *testing.T, s store.Store) {
 
 func testAudit(t *testing.T, s store.Store) {
 	ctx := t.Context()
-	a := store.AuditEntry{ID: store.NewID(), UserID: "u", Action: "note.create", TargetID: "n", Client: "c", CreatedAt: base}
+	a := store.AuditEntry{ID: store.NewID(), UserID: "u", ActorID: "admin", Action: "note.create", TargetID: "n", Client: "c", CreatedAt: base}
 	b := a
 	b.ID, b.Action, b.CreatedAt = store.NewID(), "note.delete", base.Add(time.Second)
 	check(t, s.AppendAudit(ctx, a))
 	check(t, s.AppendAudit(ctx, b))
-	got, err := s.ListAudit(ctx, "u", 10)
+	got, err := s.ListAudit(ctx, "u", 10, 0)
 	check(t, err)
 	equal(t, got, []store.AuditEntry{b, a})
+	got, err = s.ListAudit(ctx, "", 1, 1) // tutti gli utenti, seconda pagina
+	check(t, err)
+	equal(t, got, []store.AuditEntry{a})
+	var all []store.AuditEntry
+	check(t, s.EachAudit(ctx, func(e store.AuditEntry) error { all = append(all, e); return nil }))
+	equal(t, all, []store.AuditEntry{a, b})
 }
 
 func search(t *testing.T, s store.Store, u store.User, any bool, terms ...string) []string {
@@ -258,4 +266,143 @@ func titles(list []store.NoteSummary) []string {
 		out = append(out, n.Title)
 	}
 	return out
+}
+
+func testUserAdmin(t *testing.T, s store.Store) {
+	ctx := t.Context()
+	u := store.User{ID: store.NewID(), Username: "bruno", Role: store.RoleUser, Status: store.StatusPending, CreatedAt: base}
+	check(t, s.CreateUser(ctx, u))
+	anna := addUser(t, s, "anna")
+	n := addNote(t, s, anna, "a", "a", base)
+	addNote(t, s, anna, "b", "b", base)
+	check(t, s.DeleteNote(ctx, anna.ID, n.ID, base))
+
+	check(t, s.ApproveUser(ctx, u.ID, base))
+	wantErr(t, s.ApproveUser(ctx, u.ID, base), store.ErrNotFound) // non più in attesa
+	check(t, s.SetUserPassword(ctx, u.ID, "hash"))
+	check(t, s.SetUserDeleted(ctx, u.ID, &base))
+	u.Status, u.ApprovedAt, u.PasswordHash, u.DeletedAt = store.StatusActive, &base, "hash", &base
+	list, err := s.ListUsers(ctx)
+	check(t, err)
+	equal(t, list, []store.UserInfo{{User: anna, Notes: 1, Trashed: 1}, {User: u}})
+	if u.Active() || !anna.Active() {
+		t.Fatal("un utente eliminato risulta attivo")
+	}
+	check(t, s.SetUserDeleted(ctx, u.ID, nil))
+	got, err := s.UserByID(ctx, u.ID)
+	check(t, err)
+	equal(t, got.Active(), true)
+}
+
+func testSessions(t *testing.T, s store.Store) {
+	ctx := t.Context()
+	u := addUser(t, s, "anna")
+	for _, h := range []string{"a", "b", "c"} {
+		exp := base.Add(time.Hour)
+		if h == "c" {
+			exp = base
+		}
+		x := store.Session{Hash: h, UserID: u.ID, CreatedAt: base, ExpiresAt: exp}
+		check(t, s.CreateSession(ctx, x))
+		got, err := s.SessionByHash(ctx, h)
+		check(t, err)
+		equal(t, got, x)
+	}
+	gone := func(h string) {
+		t.Helper()
+		_, err := s.SessionByHash(ctx, h)
+		wantErr(t, err, store.ErrNotFound)
+	}
+	check(t, s.DeleteExpiredSessions(ctx, base))
+	gone("c")
+	check(t, s.DeleteSession(ctx, "a"))
+	gone("a")
+	check(t, s.DeleteUserSessions(ctx, u.ID))
+	gone("b")
+}
+
+func testSettings(t *testing.T, s store.Store) {
+	ctx := t.Context()
+	_, err := s.Setting(ctx, "x")
+	wantErr(t, err, store.ErrNotFound)
+	check(t, s.SetSetting(ctx, "x", "1"))
+	check(t, s.SetSetting(ctx, "x", "2"))
+	v, err := s.Setting(ctx, "x")
+	check(t, err)
+	equal(t, v, "2")
+}
+
+func testTrash(t *testing.T, s store.Store) {
+	ctx := t.Context()
+	u, other := addUser(t, s, "anna"), addUser(t, s, "bruno")
+	a, b, c := addNote(t, s, u, "a", "testo", base), addNote(t, s, u, "b", "testo", base), addNote(t, s, u, "c", "testo", base)
+	wantErr(t, s.PurgeNote(ctx, u.ID, a.ID), store.ErrNotFound) // non è nel cestino
+	check(t, s.DeleteNote(ctx, u.ID, a.ID, base))
+	check(t, s.DeleteNote(ctx, u.ID, b.ID, base.Add(time.Hour)))
+
+	list, total, err := s.ListTrash(ctx, u.ID, 10, 0)
+	check(t, err)
+	equal(t, titles(list), []string{"b", "a"})
+	equal(t, total, 2)
+	wantErr(t, s.RestoreNote(ctx, other.ID, a.ID), store.ErrNotFound)
+	wantErr(t, s.PurgeNote(ctx, other.ID, a.ID), store.ErrNotFound)
+
+	check(t, s.RestoreNote(ctx, u.ID, a.ID))
+	got, err := s.GetNote(ctx, u.ID, a.ID)
+	check(t, err)
+	equal(t, got, a)
+	n, err := s.EmptyTrash(ctx, u.ID)
+	check(t, err)
+	equal(t, n, 1)
+	count, err := s.CountNotes(ctx, u.ID)
+	check(t, err)
+	equal(t, count, 2)
+	equal(t, len(search(t, s, u, false, "testo")), 2)
+	check(t, s.DeleteNote(ctx, u.ID, c.ID, base))
+	check(t, s.PurgeNote(ctx, u.ID, c.ID))
+}
+
+func testRevisions(t *testing.T, s store.Store) {
+	ctx := t.Context()
+	u, other := addUser(t, s, "anna"), addUser(t, s, "bruno")
+	n := addNote(t, s, u, "t", "c", base)
+	var revs []store.Revision
+	for i := range 4 {
+		r := store.Revision{ID: store.NewID(), NoteID: n.ID, Title: "t", Content: string(rune('a' + i)), WrittenAt: base}
+		check(t, s.CreateRevision(ctx, r))
+		revs = append(revs, r)
+	}
+	check(t, s.TrimRevisions(ctx, n.ID, 2))
+	list, err := s.ListRevisions(ctx, u.ID, n.ID)
+	check(t, err)
+	equal(t, list, []store.Revision{revs[3], revs[2]})
+	got, err := s.GetRevision(ctx, u.ID, n.ID, revs[3].ID)
+	check(t, err)
+	equal(t, got, revs[3])
+	_, err = s.GetRevision(ctx, other.ID, n.ID, revs[3].ID)
+	wantErr(t, err, store.ErrNotFound)
+	list, err = s.ListRevisions(ctx, other.ID, n.ID)
+	check(t, err)
+	equal(t, len(list), 0)
+}
+
+// L'eliminazione di un utente rimuove tutti i suoi dati e solo quelli.
+func testPurge(t *testing.T, s store.Store) {
+	ctx := t.Context()
+	u, other := addUser(t, s, "anna"), addUser(t, s, "bruno")
+	n, kept := addNote(t, s, u, "a", "condiviso", base), addNote(t, s, other, "b", "condiviso", base)
+	check(t, s.CreateRevision(ctx, store.Revision{ID: store.NewID(), NoteID: n.ID, WrittenAt: base}))
+	check(t, s.CreateToken(ctx, store.Token{ID: store.NewID(), UserID: u.ID, Hash: "h", CreatedAt: base}))
+	check(t, s.CreateSession(ctx, store.Session{Hash: "s", UserID: u.ID, CreatedAt: base, ExpiresAt: base}))
+	check(t, s.PurgeUser(ctx, u.ID))
+
+	_, err := s.TokenByHash(ctx, "h")
+	wantErr(t, err, store.ErrNotFound)
+	_, err = s.SessionByHash(ctx, "s")
+	wantErr(t, err, store.ErrNotFound)
+	var notes []store.Note
+	check(t, s.EachNote(ctx, func(n store.Note) error { notes = append(notes, n); return nil }))
+	equal(t, notes, []store.Note{kept})
+	check(t, s.EachRevision(ctx, func(store.Revision) error { return errors.New("versione rimasta") }))
+	equal(t, search(t, s, other, false, "condiviso"), []string{"b"})
 }

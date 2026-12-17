@@ -1,0 +1,312 @@
+// SPDX-FileCopyrightText: 2026 Luca Maroglio
+// SPDX-License-Identifier: GPL-3.0-only
+
+package web
+
+import (
+	"fmt"
+	"strings"
+)
+
+// language sceglie fra inglese e italiano: vale la prima lingua supportata fra
+// quelle inviate dal browser, che le ordina per preferenza.
+func language(accept string) string {
+	for part := range strings.SplitSeq(accept, ",") {
+		tag, _, _ := strings.Cut(strings.TrimSpace(part), ";")
+		base, _, _ := strings.Cut(strings.ToLower(tag), "-")
+		if base == "it" || base == "en" {
+			return base
+		}
+	}
+	return "en"
+}
+
+func translate(lang, text string, args ...any) string {
+	if lang == "it" {
+		if t, ok := italian[text]; ok {
+			text = t
+		}
+	}
+	if len(args) == 0 {
+		return text
+	}
+	return fmt.Sprintf(text, args...)
+}
+
+// flashes sono i messaggi mostrati dopo un'operazione riuscita.
+var flashes = map[string]string{
+	"saved":      "Note saved.",
+	"trashed":    "Note moved to the trash.",
+	"restored":   "Note restored.",
+	"reverted":   "Previous version restored.",
+	"purged":     "Note deleted forever.",
+	"emptied":    "Trash emptied.",
+	"revoked":    "Token revoked.",
+	"password":   "Password changed. Sign in again.",
+	"signed-out": "You have signed out.",
+	"registered": "Account created. You can sign in.",
+	"backup":     "Backup created.",
+	"settings":   "Settings saved.",
+	"done":       "Done.",
+}
+
+var actions = map[string]string{
+	"note.create":           "Note created",
+	"note.update":           "Note changed",
+	"note.delete":           "Note moved to the trash",
+	"note.restore":          "Note restored from the trash",
+	"note.purge":            "Note deleted forever",
+	"trash.empty":           "Trash emptied",
+	"token.create":          "Token created",
+	"token.revoke":          "Token revoked",
+	"session.login":         "Web sign-in",
+	"user.create":           "User created",
+	"user.approve":          "User approved",
+	"user.reject":           "Request rejected",
+	"user.block":            "User blocked",
+	"user.unblock":          "User unblocked",
+	"user.delete":           "User deleted",
+	"user.restore":          "User restored",
+	"user.purge":            "User deleted forever",
+	"user.password":         "Password changed",
+	"settings.registration": "Registration mode changed",
+	"backup.create":         "Backup created",
+	"admin.notes.list":      "Notes listed by an administrator",
+	"admin.note.read":       "Note read by an administrator",
+}
+
+var italian = map[string]string{
+	// Navigazione e titoli
+	"Notes":                   "Note",
+	"Trash":                   "Cestino",
+	"Tokens":                  "Token",
+	"Account":                 "Account",
+	"Service status":          "Stato del servizio",
+	"Status":                  "Stato",
+	"Users":                   "Utenti",
+	"Activity log":            "Registro delle operazioni",
+	"Log":                     "Registro",
+	"Sign in":                 "Accedi",
+	"Sign out":                "Esci",
+	"Create an account":       "Crea un account",
+	"Waiting for approval":    "In attesa di approvazione",
+	"Not allowed":             "Accesso non consentito",
+	"Operation not completed": "Operazione non completata",
+	"New note":                "Nuova nota",
+	"Edit note":               "Modifica nota",
+	"Previous versions":       "Versioni precedenti",
+
+	// Moduli
+	"Username":                "Nome utente",
+	"Password":                "Password",
+	"Repeat the password":     "Ripeti la password",
+	"Full name":               "Nome completo",
+	"Email":                   "Email",
+	"optional":                "facoltativo",
+	"No account yet?":         "Non hai un account?",
+	"Already registered?":     "Hai già un account?",
+	"At least %d characters.": "Almeno %d caratteri.",
+	"An administrator must approve your request before you can use the service.":                           "Un amministratore deve approvare la richiesta prima che tu possa usare il servizio.",
+	"Your request has been received. You will be able to use ScribIdea once an administrator approves it.": "La tua richiesta è stata ricevuta. Potrai usare ScribIdea dopo l'approvazione di un amministratore.",
+
+	// Note
+	"Search":              "Cerca",
+	"Search notes":        "Cerca nelle note",
+	"Show all":            "Mostra tutte",
+	"%d notes":            "Note: %d",
+	"%d results for “%s”": "Risultati per “%[2]s”: %[1]d",
+	"No notes yet.":       "Non ci sono ancora note.",
+	"Write one here, or ask your AI model to save it after connecting it with a token.": "Scrivine una qui, oppure collega il tuo modello AI con un token e chiedigli di salvarla.",
+	"No notes match your search.": "Nessuna nota corrisponde alla ricerca.",
+	"Newer":                       "Più recenti",
+	"Older":                       "Meno recenti",
+	"Page %d":                     "Pagina %d",
+	"Title":                       "Titolo",
+	"Text":                        "Testo",
+	"if empty, the first words of the text are used": "se vuoto, si usano le prime parole del testo",
+	"Save":                   "Salva",
+	"Cancel":                 "Annulla",
+	"Edit":                   "Modifica",
+	"Move to trash":          "Sposta nel cestino",
+	"Back to notes":          "Torna alle note",
+	"Back to the note":       "Torna alla nota",
+	"Back":                   "Indietro",
+	"Created":                "Creata",
+	"Updated":                "Modificata",
+	"Source":                 "Origine",
+	"Deleted":                "Eliminata",
+	"Restore":                "Ripristina",
+	"Restore this version":   "Ripristina questa versione",
+	"Delete forever":         "Elimina per sempre",
+	"Empty trash":            "Svuota il cestino",
+	"This cannot be undone.": "L'operazione non si può annullare.",
+	"All the notes in the trash will be deleted. This cannot be undone.": "Tutte le note nel cestino verranno eliminate. L'operazione non si può annullare.",
+	"The trash is empty.":                            "Il cestino è vuoto.",
+	"Deleted notes stay here until you remove them.": "Le note eliminate restano qui finché non le rimuovi.",
+	"This note has no previous versions.":            "Questa nota non ha versioni precedenti.",
+	"The last %d versions are kept.":                 "Si conservano le ultime %d versioni.",
+
+	// Token
+	"Each client needs its own token, so you can revoke one without affecting the others.": "Ogni client ha il proprio token, così puoi revocarne uno senza interrompere gli altri.",
+	"New token":                              "Nuovo token",
+	"Client name":                            "Nome del client",
+	"for example: claude-code-mac":           "per esempio: claude-code-mac",
+	"Expires after (days)":                   "Scade dopo (giorni)",
+	"empty: never":                           "vuoto: mai",
+	"Read-only":                              "Sola lettura",
+	"Create token":                           "Crea token",
+	"Token for %s":                           "Token per %s",
+	"Copy it now: it cannot be shown again.": "Copialo adesso: non si potrà più vedere.",
+	"To connect Claude Code, replace the address if the service is on another machine:": "Per collegare Claude Code, cambiando l'indirizzo se il servizio è su un'altra macchina:",
+	"Client":     "Client",
+	"Access":     "Accesso",
+	"Read-write": "Lettura e scrittura",
+	"Expires":    "Scadenza",
+	"Last used":  "Ultimo uso",
+	"never":      "mai",
+	"Revoke":     "Revoca",
+	"Active":     "Attivo",
+	"Expired":    "Scaduto",
+	"Revoked":    "Revocato",
+	"No tokens.": "Nessun token.",
+
+	// Account
+	"Change password":                       "Cambia password",
+	"Current password":                      "Password attuale",
+	"New password":                          "Nuova password",
+	"Recent activity":                       "Attività recenti",
+	"All your web sessions will be closed.": "Tutte le tue sessioni web verranno chiuse.",
+	"When":                                  "Quando",
+	"Operation":                             "Operazione",
+	"Detail":                                "Dettaglio",
+
+	// Amministrazione
+	"Version":                             "Versione",
+	"Running since":                       "Attivo dal",
+	"Database":                            "Database",
+	"%d waiting for approval":             "In attesa di approvazione: %d",
+	"%d in the trash":                     "Nel cestino: %d",
+	"Latest MCP calls":                    "Ultime chiamate MCP",
+	"No calls since the service started.": "Nessuna chiamata dall'avvio del servizio.",
+	"User":                                "Utente",
+	"Tool":                                "Strumento",
+	"Result":                              "Esito",
+	"error":                               "errore",
+	"Registration":                        "Registrazione",
+	"Open: new users can use the service at once":             "Aperta: i nuovi utenti possono usare subito il servizio",
+	"On approval: an administrator must accept each new user": "Su approvazione: un amministratore deve accettare ogni nuovo utente",
+	"Backups":                                "Backup",
+	"Create backup":                          "Crea backup",
+	"Backups are saved on the server in %s.": "I backup vengono salvati sul server in %s.",
+	"No backups yet.":                        "Non ci sono ancora backup.",
+	"File":                                   "File",
+	"Size":                                   "Dimensione",
+	"Date":                                   "Data",
+	"New user":                               "Nuovo utente",
+	"Administrator":                          "Amministratore",
+	"Create user":                            "Crea utente",
+	"Temporary password for %s":              "Password provvisoria per %s",
+	"Role":                                   "Ruolo",
+	"admin":                                  "amministratore",
+	"user":                                   "utente",
+	"pending":                                "in attesa",
+	"active":                                 "attivo",
+	"blocked":                                "bloccato",
+	"deleted":                                "eliminato",
+	"Member since":                           "Utente dal",
+	"Back to users":                          "Torna agli utenti",
+	"Approve":                                "Approva",
+	"Reject":                                 "Rifiuta",
+	"Block":                                  "Blocca",
+	"Unblock":                                "Sblocca",
+	"Delete user":                            "Elimina utente",
+	"Restore user":                           "Ripristina utente",
+	"Reset password":                         "Reimposta password",
+	"Read notes":                             "Leggi le note",
+	"This is your own account: manage it from the Account page.":                                 "Questo è il tuo account: gestiscilo dalla pagina Account.",
+	"The user and all their notes will be deleted. This cannot be undone. Type “%s” to confirm.": "L'utente e tutte le sue note verranno eliminati. L'operazione non si può annullare. Scrivi “%s” per confermare.",
+	"Notes of %s, read-only. Every access is recorded in the log.":                               "Note di %s, in sola lettura. Ogni accesso viene scritto nel registro.",
+	"By":             "Eseguita da",
+	"terminal":       "terminale",
+	"No operations.": "Nessuna operazione.",
+
+	// Messaggi di conferma
+	"Note saved.":                       "Nota salvata.",
+	"Note moved to the trash.":          "Nota spostata nel cestino.",
+	"Note restored.":                    "Nota ripristinata.",
+	"Previous version restored.":        "Versione precedente ripristinata.",
+	"Note deleted forever.":             "Nota eliminata per sempre.",
+	"Trash emptied.":                    "Cestino svuotato.",
+	"Token revoked.":                    "Token revocato.",
+	"Password changed. Sign in again.":  "Password cambiata. Accedi di nuovo.",
+	"You have signed out.":              "Sei uscito.",
+	"Account created. You can sign in.": "Account creato. Ora puoi accedere.",
+	"Backup created.":                   "Backup creato.",
+	"Settings saved.":                   "Impostazioni salvate.",
+	"Done.":                             "Operazione eseguita.",
+
+	// Registro
+	"Note created":                     "Nota creata",
+	"Note changed":                     "Nota modificata",
+	"Note moved to the trash":          "Nota spostata nel cestino",
+	"Note restored from the trash":     "Nota ripristinata dal cestino",
+	"Note deleted forever":             "Nota eliminata per sempre",
+	"Trash emptied":                    "Cestino svuotato",
+	"Token created":                    "Token creato",
+	"Token revoked":                    "Token revocato",
+	"Web sign-in":                      "Accesso web",
+	"User created":                     "Utente creato",
+	"User approved":                    "Utente approvato",
+	"Request rejected":                 "Richiesta rifiutata",
+	"User blocked":                     "Utente bloccato",
+	"User unblocked":                   "Utente sbloccato",
+	"User deleted":                     "Utente eliminato",
+	"User restored":                    "Utente ripristinato",
+	"User deleted forever":             "Utente eliminato per sempre",
+	"Password changed":                 "Password cambiata",
+	"Registration mode changed":        "Modalità di registrazione cambiata",
+	"Backup created":                   "Backup creato",
+	"Notes listed by an administrator": "Note elencate da un amministratore",
+	"Note read by an administrator":    "Nota letta da un amministratore",
+
+	// Errori
+	"wrong username or password":                                              "Nome utente o password errati.",
+	"too many attempts, try again in a few minutes":                           "Troppi tentativi: riprova fra qualche minuto.",
+	"too many pending requests, try again later":                              "Ci sono troppe richieste in attesa: riprova più tardi.",
+	"the two passwords are different":                                         "Le due password sono diverse.",
+	"the current password is wrong":                                           "La password attuale è errata.",
+	"the password must have at least %d characters":                           "La password deve avere almeno %d caratteri.",
+	"the password is too long":                                                "La password è troppo lunga.",
+	"name or email not valid":                                                 "Nome o email non validi.",
+	"invalid username %q: use letters, digits, '.', '_' and '-' (at most 63)": "Nome utente %q non valido: usa lettere, cifre, '.', '_' e '-' (al massimo 63).",
+	"user %q already exists":                                                  "L'utente %q esiste già.",
+	"user %q not found":                                                       "Utente %q non trovato.",
+	"user %q is not active":                                                   "L'utente %q non è attivo.",
+	"user not found":                                                          "Utente non trovato.",
+	"this user does not exist or is in a different state":                     "L'utente non esiste o è in uno stato diverso.",
+	"you cannot do this to your own account":                                  "Non puoi farlo sul tuo account.",
+	"type the username to confirm":                                            "Scrivi il nome utente per confermare.",
+	"unknown registration mode":                                               "Modalità di registrazione sconosciuta.",
+	"unknown operation":                                                       "Operazione sconosciuta.",
+	"this page is for administrators":                                         "Questa pagina è riservata agli amministratori.",
+	"the token name must have between 1 and 100 characters":                   "Il nome del client deve avere da 1 a 100 caratteri.",
+	"the token duration must be positive":                                     "La durata del token deve essere positiva.",
+	"the number of days is not valid":                                         "Il numero di giorni non è valido.",
+	"token %q not found":                                                      "Token %q non trovato.",
+	"note %q not found":                                                       "Nota %q non trovata.",
+	"content cannot be empty":                                                 "Il testo non può essere vuoto.",
+	"content is too long: %d bytes, the maximum is %d":                        "Il testo è troppo lungo: %d byte, il massimo è %d.",
+	"content contains invalid characters":                                     "Il testo contiene caratteri non validi.",
+	"title is too long: the maximum is %d characters":                         "Il titolo è troppo lungo: al massimo %d caratteri.",
+	"title contains invalid characters":                                       "Il titolo contiene caratteri non validi.",
+	"the query must contain at least one word":                                "Scrivi almeno una parola da cercare.",
+	"the limit of %d notes has been reached, trash included":                  "Hai raggiunto il limite di %d note, cestino compreso.",
+	"limit cannot be negative":                                                "Il limite non può essere negativo.",
+	"offset cannot be negative":                                               "La posizione iniziale non può essere negativa.",
+	"nothing to update: provide content, title or both":                       "Nessuna modifica: indica testo, titolo o entrambi.",
+	"this token cannot read notes":                                            "Questo token non può leggere le note.",
+	"this token is read-only":                                                 "Questo token è in sola lettura.",
+	"%s must be a date (YYYY-MM-DD) or an RFC 3339 timestamp":                 "%s deve essere una data (AAAA-MM-GG) o un istante RFC 3339.",
+	"the text is too long":                                                    "Il testo è troppo lungo.",
+	"internal error, see the server log":                                      "Errore interno: i dettagli sono nel log del server.",
+}

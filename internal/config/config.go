@@ -22,10 +22,13 @@ import (
 var DefaultPaths = []string{"config.yaml", "/etc/scribidea/config.yaml"}
 
 type Config struct {
-	Server   Server   `yaml:"server"`
-	Database Database `yaml:"database"`
-	Notes    Notes    `yaml:"notes"`
-	Log      Log      `yaml:"log"`
+	Server       Server       `yaml:"server"`
+	Web          Web          `yaml:"web"`
+	Registration Registration `yaml:"registration"`
+	Database     Database     `yaml:"database"`
+	Notes        Notes        `yaml:"notes"`
+	Backup       Backup       `yaml:"backup"`
+	Log          Log          `yaml:"log"`
 }
 
 type Server struct {
@@ -33,6 +36,23 @@ type Server struct {
 	// AllowedHosts elenca i nomi host accettati oltre a quelli locali, ad
 	// esempio il dominio pubblico quando c'è un reverse proxy davanti.
 	AllowedHosts []string `yaml:"allowed_hosts"`
+	// BehindProxy indica che le richieste arrivano da un reverse proxy HTTPS.
+	BehindProxy       bool `yaml:"behind_proxy"`
+	RequestsPerMinute int  `yaml:"requests_per_minute"`
+}
+
+// Web è l'interfaccia di gestione, su un indirizzo separato da MCP.
+type Web struct {
+	Enabled bool   `yaml:"enabled"`
+	Listen  string `yaml:"listen"`
+}
+
+type Registration struct {
+	Mode string `yaml:"mode"`
+}
+
+type Backup struct {
+	Dir string `yaml:"dir"`
 }
 
 type Database struct {
@@ -42,6 +62,7 @@ type Database struct {
 
 type Notes struct {
 	MaxContentBytes int `yaml:"max_content_bytes"`
+	MaxPerUser      int `yaml:"max_per_user"`
 }
 
 type Log struct {
@@ -50,10 +71,13 @@ type Log struct {
 
 func defaults() Config {
 	return Config{
-		Server:   Server{Listen: "127.0.0.1:8080"},
-		Database: Database{Driver: "sqlite"},
-		Notes:    Notes{MaxContentBytes: 100 * 1024},
-		Log:      Log{Level: "info"},
+		Server:       Server{Listen: "127.0.0.1:8080", RequestsPerMinute: 120},
+		Web:          Web{Enabled: true, Listen: "127.0.0.1:8081"},
+		Registration: Registration{Mode: "approval"},
+		Database:     Database{Driver: "sqlite"},
+		Notes:        Notes{MaxContentBytes: 100 * 1024, MaxPerUser: 10_000},
+		Backup:       Backup{Dir: "backups"},
+		Log:          Log{Level: "info"},
 	}
 }
 
@@ -75,8 +99,8 @@ func Find(explicit string) (string, error) {
 		strings.Join(DefaultPaths, ", "))
 }
 
-// Load legge il file. Un percorso SQLite relativo viene risolto rispetto alla
-// cartella del file di configurazione, non a quella corrente.
+// Load legge il file. I percorsi relativi partono dalla cartella del file di
+// configurazione, non da quella corrente.
 func Load(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -91,12 +115,14 @@ func Load(path string) (*Config, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	if cfg.Database.Driver == "sqlite" && !filepath.IsAbs(cfg.Database.DSN) {
-		base, err := filepath.Abs(filepath.Dir(path))
-		if err != nil {
-			return nil, err
+	base, err := filepath.Abs(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range []*string{&cfg.Database.DSN, &cfg.Backup.Dir} {
+		if !filepath.IsAbs(*p) {
+			*p = filepath.Join(base, *p)
 		}
-		cfg.Database.DSN = filepath.Join(base, cfg.Database.DSN)
 	}
 	return &cfg, nil
 }
@@ -104,6 +130,18 @@ func Load(path string) (*Config, error) {
 func (c *Config) validate() error {
 	if _, _, err := net.SplitHostPort(c.Server.Listen); err != nil {
 		return fmt.Errorf("server.listen: %w", err)
+	}
+	if _, _, err := net.SplitHostPort(c.Web.Listen); err != nil && c.Web.Enabled {
+		return fmt.Errorf("web.listen: %w", err)
+	}
+	if c.Registration.Mode != "open" && c.Registration.Mode != "approval" {
+		return fmt.Errorf("registration.mode: unknown mode %q", c.Registration.Mode)
+	}
+	if c.Server.RequestsPerMinute < 0 || c.Notes.MaxPerUser < 0 {
+		return errors.New("limits cannot be negative (0 means no limit)")
+	}
+	if c.Backup.Dir == "" {
+		return errors.New("backup.dir is required")
 	}
 	switch c.Database.Driver {
 	case "sqlite":

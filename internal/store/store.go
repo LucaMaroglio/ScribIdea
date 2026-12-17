@@ -41,6 +41,24 @@ type User struct {
 	PasswordHash string // vuoto finché non esiste l'interfaccia web
 	CreatedAt    time.Time
 	ApprovedAt   *time.Time
+	DeletedAt    *time.Time // cancellazione logica
+}
+
+// Active indica se l'utente può usare il servizio.
+func (u User) Active() bool { return u.Status == StatusActive && u.DeletedAt == nil }
+
+// UserInfo aggiunge il numero di note, anche quelle nel cestino.
+type UserInfo struct {
+	User
+	Notes, Trashed int
+}
+
+// Session è un accesso all'interfaccia web; si conserva solo l'hash.
+type Session struct {
+	Hash      string
+	UserID    string
+	CreatedAt time.Time
+	ExpiresAt time.Time
 }
 
 type Token struct {
@@ -63,6 +81,16 @@ type Note struct {
 	Source    string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	DeletedAt *time.Time
+}
+
+// Revision è una versione precedente di una nota.
+type Revision struct {
+	ID        string
+	NoteID    string
+	Title     string
+	Content   string
+	WrittenAt time.Time
 }
 
 // NoteSummary è una nota senza il testo completo.
@@ -72,6 +100,7 @@ type NoteSummary struct {
 	Excerpt   string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	DeletedAt *time.Time
 }
 
 // NotePatch contiene i campi da modificare; nil lascia il valore attuale.
@@ -97,6 +126,7 @@ type SearchQuery struct {
 type AuditEntry struct {
 	ID        string
 	UserID    string // utente interessato dall'operazione
+	ActorID   string // chi l'ha eseguita; vuoto per i comandi da terminale
 	Action    string
 	TargetID  string
 	Client    string
@@ -109,7 +139,23 @@ type Queries interface {
 	CreateUser(ctx context.Context, u User) error
 	UserByID(ctx context.Context, id string) (User, error)
 	UserByUsername(ctx context.Context, username string) (User, error)
+	ListUsers(ctx context.Context) ([]UserInfo, error)
 	SetUserStatus(ctx context.Context, id string, status Status) error
+	// ApproveUser attiva un utente in attesa.
+	ApproveUser(ctx context.Context, id string, at time.Time) error
+	SetUserDeleted(ctx context.Context, id string, at *time.Time) error
+	SetUserPassword(ctx context.Context, id, hash string) error
+	// PurgeUser elimina definitivamente l'utente con note, token e sessioni.
+	PurgeUser(ctx context.Context, id string) error
+
+	CreateSession(ctx context.Context, s Session) error
+	SessionByHash(ctx context.Context, hash string) (Session, error)
+	DeleteSession(ctx context.Context, hash string) error
+	DeleteUserSessions(ctx context.Context, userID string) error
+	DeleteExpiredSessions(ctx context.Context, now time.Time) error
+
+	Setting(ctx context.Context, name string) (string, error)
+	SetSetting(ctx context.Context, name, value string) error
 
 	CreateToken(ctx context.Context, t Token) error
 	TokenByID(ctx context.Context, id string) (Token, error)
@@ -125,8 +171,30 @@ type Queries interface {
 	ListNotes(ctx context.Context, userID string, f ListFilter) (notes []NoteSummary, total int, err error)
 	SearchNotes(ctx context.Context, userID string, q SearchQuery) ([]NoteSummary, error)
 
+	// CountNotes conta tutte le note dell'utente, cestino compreso.
+	CountNotes(ctx context.Context, userID string) (int, error)
+
+	// RestoreNote, PurgeNote ed EmptyTrash agiscono solo sulle note nel cestino.
+	ListTrash(ctx context.Context, userID string, limit, offset int) (notes []NoteSummary, total int, err error)
+	RestoreNote(ctx context.Context, userID, id string) error
+	PurgeNote(ctx context.Context, userID, id string) error
+	EmptyTrash(ctx context.Context, userID string) (int, error)
+
+	CreateRevision(ctx context.Context, r Revision) error
+	// TrimRevisions conserva solo le keep versioni più recenti.
+	TrimRevisions(ctx context.Context, noteID string, keep int) error
+	ListRevisions(ctx context.Context, userID, noteID string) ([]Revision, error)
+	GetRevision(ctx context.Context, userID, noteID, id string) (Revision, error)
+
 	AppendAudit(ctx context.Context, e AuditEntry) error
-	ListAudit(ctx context.Context, userID string, limit int) ([]AuditEntry, error)
+	// ListAudit elenca le operazioni più recenti; userID vuoto: di tutti.
+	ListAudit(ctx context.Context, userID string, limit, offset int) ([]AuditEntry, error)
+
+	// I metodi Each leggono tutti i dati, per l'esportazione. fn non deve usare
+	// il database.
+	EachNote(ctx context.Context, fn func(Note) error) error
+	EachRevision(ctx context.Context, fn func(Revision) error) error
+	EachAudit(ctx context.Context, fn func(AuditEntry) error) error
 }
 
 // Store è un database aperto.
@@ -136,5 +204,7 @@ type Store interface {
 	Migrate(ctx context.Context) error
 	// InTx esegue fn in una transazione, annullata se fn restituisce un errore.
 	InTx(ctx context.Context, fn func(Queries) error) error
+	// Backup scrive una copia completa in un file nuovo.
+	Backup(ctx context.Context, path string) error
 	Close() error
 }

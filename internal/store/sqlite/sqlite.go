@@ -108,11 +108,11 @@ type scanner interface{ Scan(dest ...any) error }
 
 // Utenti
 
-const userColumns = `id, username, display_name, email, role, status, password_hash, created_at, approved_at`
+const userColumns = `id, username, display_name, email, role, status, password_hash, created_at, approved_at, deleted_at`
 
 func (q queries) CreateUser(ctx context.Context, u store.User) error {
-	_, err := q.c.ExecContext(ctx, `INSERT INTO users (`+userColumns+`) VALUES (?,?,?,?,?,?,?,?,?)`,
-		u.ID, u.Username, u.DisplayName, u.Email, u.Role, u.Status, u.PasswordHash, format(u.CreatedAt), formatPtr(u.ApprovedAt))
+	_, err := q.c.ExecContext(ctx, `INSERT INTO users (`+userColumns+`) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+		u.ID, u.Username, u.DisplayName, u.Email, u.Role, u.Status, u.PasswordHash, format(u.CreatedAt), formatPtr(u.ApprovedAt), formatPtr(u.DeletedAt))
 	return translate(err)
 }
 
@@ -126,9 +126,14 @@ func (q queries) UserByUsername(ctx context.Context, username string) (store.Use
 
 func scanUser(row scanner) (store.User, error) {
 	var u store.User
-	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Email, &u.Role, &u.Status, &u.PasswordHash,
-		timeVal{&u.CreatedAt}, timePtr{&u.ApprovedAt})
+	err := row.Scan(userFields(&u)...)
 	return u, translate(err)
+}
+
+// userFields elenca le destinazioni nell'ordine di userColumns.
+func userFields(u *store.User) []any {
+	return []any{&u.ID, &u.Username, &u.DisplayName, &u.Email, &u.Role, &u.Status, &u.PasswordHash,
+		timeVal{&u.CreatedAt}, timePtr{&u.ApprovedAt}, timePtr{&u.DeletedAt}}
 }
 
 func (q queries) SetUserStatus(ctx context.Context, id string, status store.Status) error {
@@ -178,20 +183,26 @@ func (q queries) TouchToken(ctx context.Context, id string, at time.Time) error 
 
 // Note
 
+const noteColumns = `id, user_id, title, content, source, created_at, updated_at, deleted_at`
+
 func (q queries) CreateNote(ctx context.Context, n store.Note) error {
 	_, err := q.c.ExecContext(ctx,
-		`INSERT INTO notes (id, user_id, title, content, source, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
-		n.ID, n.UserID, n.Title, n.Content, n.Source, format(n.CreatedAt), format(n.UpdatedAt))
+		`INSERT INTO notes (`+noteColumns+`) VALUES (?,?,?,?,?,?,?,?)`,
+		n.ID, n.UserID, n.Title, n.Content, n.Source, format(n.CreatedAt), format(n.UpdatedAt), formatPtr(n.DeletedAt))
 	return translate(err)
 }
 
 func (q queries) GetNote(ctx context.Context, userID, id string) (store.Note, error) {
-	var n store.Note
-	err := q.c.QueryRowContext(ctx,
-		`SELECT id, user_id, title, content, source, created_at, updated_at FROM notes
-		 WHERE id = ? AND user_id = ? AND deleted_at IS NULL`, id, userID).
-		Scan(&n.ID, &n.UserID, &n.Title, &n.Content, &n.Source, timeVal{&n.CreatedAt}, timeVal{&n.UpdatedAt})
+	n, err := scanNote(q.c.QueryRowContext(ctx,
+		`SELECT `+noteColumns+` FROM notes WHERE id = ? AND user_id = ? AND deleted_at IS NULL`, id, userID))
 	return n, translate(err)
+}
+
+func scanNote(row scanner) (store.Note, error) {
+	var n store.Note
+	err := row.Scan(&n.ID, &n.UserID, &n.Title, &n.Content, &n.Source,
+		timeVal{&n.CreatedAt}, timeVal{&n.UpdatedAt}, timePtr{&n.DeletedAt})
+	return n, err
 }
 
 func (q queries) UpdateNote(ctx context.Context, userID, id string, p store.NotePatch, at time.Time) error {
@@ -222,7 +233,7 @@ func (q queries) ListNotes(ctx context.Context, userID string, f store.ListFilte
 	}
 	args = append([]any{excerptChars}, append(args, f.Limit, f.Offset)...)
 	rows, err := q.c.QueryContext(ctx,
-		`SELECT id, title, substr(content, 1, ?), created_at, updated_at FROM notes
+		`SELECT id, title, substr(content, 1, ?), created_at, updated_at, deleted_at FROM notes
 		 WHERE `+where+` ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, args...)
 	list, err := collect(rows, err, scanSummary)
 	return list, total, err
@@ -235,7 +246,7 @@ func (q queries) SearchNotes(ctx context.Context, userID string, sq store.Search
 	}
 	// Una parola nel titolo pesa cinque volte una parola nel testo.
 	rows, err := q.c.QueryContext(ctx,
-		`SELECT n.id, n.title, snippet(notes_fts, 1, '', '', '…', 32), n.created_at, n.updated_at
+		`SELECT n.id, n.title, snippet(notes_fts, 1, '', '', '…', 32), n.created_at, n.updated_at, n.deleted_at
 		 FROM notes_fts JOIN notes n ON n.seq = notes_fts.rowid
 		 WHERE notes_fts MATCH ? AND n.user_id = ? AND n.deleted_at IS NULL
 		 ORDER BY bm25(notes_fts, 5.0, 1.0), n.updated_at DESC, n.id DESC LIMIT ?`, match, userID, sq.Limit)
@@ -261,28 +272,31 @@ func matchExpr(sq store.SearchQuery) string {
 
 func scanSummary(row scanner) (store.NoteSummary, error) {
 	var n store.NoteSummary
-	err := row.Scan(&n.ID, &n.Title, &n.Excerpt, timeVal{&n.CreatedAt}, timeVal{&n.UpdatedAt})
+	err := row.Scan(&n.ID, &n.Title, &n.Excerpt, timeVal{&n.CreatedAt}, timeVal{&n.UpdatedAt}, timePtr{&n.DeletedAt})
 	return n, err
 }
 
 // Registro delle operazioni
 
+const auditColumns = `id, user_id, actor_id, action, target_id, client, created_at`
+
 func (q queries) AppendAudit(ctx context.Context, e store.AuditEntry) error {
 	_, err := q.c.ExecContext(ctx,
-		`INSERT INTO audit_log (id, user_id, action, target_id, client, created_at) VALUES (?,?,?,?,?,?)`,
-		e.ID, e.UserID, e.Action, e.TargetID, e.Client, format(e.CreatedAt))
+		`INSERT INTO audit_log (`+auditColumns+`) VALUES (?,?,?,?,?,?,?)`,
+		e.ID, e.UserID, e.ActorID, e.Action, e.TargetID, e.Client, format(e.CreatedAt))
 	return translate(err)
 }
 
-func (q queries) ListAudit(ctx context.Context, userID string, limit int) ([]store.AuditEntry, error) {
-	rows, err := q.c.QueryContext(ctx,
-		`SELECT id, user_id, action, target_id, client, created_at FROM audit_log
-		 WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`, userID, limit)
-	return collect(rows, err, func(row scanner) (store.AuditEntry, error) {
-		var e store.AuditEntry
-		err := row.Scan(&e.ID, &e.UserID, &e.Action, &e.TargetID, &e.Client, timeVal{&e.CreatedAt})
-		return e, err
-	})
+func (q queries) ListAudit(ctx context.Context, userID string, limit, offset int) ([]store.AuditEntry, error) {
+	rows, err := q.c.QueryContext(ctx, `SELECT `+auditColumns+` FROM audit_log
+		 WHERE ? = '' OR user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, userID, userID, limit, offset)
+	return collect(rows, err, scanAudit)
+}
+
+func scanAudit(row scanner) (store.AuditEntry, error) {
+	var e store.AuditEntry
+	err := row.Scan(&e.ID, &e.UserID, &e.ActorID, &e.Action, &e.TargetID, &e.Client, timeVal{&e.CreatedAt})
+	return e, err
 }
 
 // Funzioni comuni
@@ -304,19 +318,29 @@ func (q queries) execOne(ctx context.Context, query string, args ...any) error {
 }
 
 func collect[T any](rows *sql.Rows, err error, scan func(scanner) (T, error)) ([]T, error) {
+	var list []T
+	err = each(rows, err, scan, func(v T) error {
+		list = append(list, v)
+		return nil
+	})
+	return list, err
+}
+
+func each[T any](rows *sql.Rows, err error, scan func(scanner) (T, error), fn func(T) error) error {
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer rows.Close()
-	var list []T
 	for rows.Next() {
 		v, err := scan(rows)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		list = append(list, v)
+		if err := fn(v); err != nil {
+			return err
+		}
 	}
-	return list, rows.Err()
+	return rows.Err()
 }
 
 func translate(err error) error {

@@ -5,6 +5,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"flag"
@@ -22,12 +23,16 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"golang.org/x/term"
+
+	"github.com/LucaMaroglio/ScribIdea/internal/archive"
 	"github.com/LucaMaroglio/ScribIdea/internal/auth"
 	"github.com/LucaMaroglio/ScribIdea/internal/config"
 	"github.com/LucaMaroglio/ScribIdea/internal/mcp"
 	"github.com/LucaMaroglio/ScribIdea/internal/notes"
 	"github.com/LucaMaroglio/ScribIdea/internal/store"
 	"github.com/LucaMaroglio/ScribIdea/internal/store/sqlite"
+	"github.com/LucaMaroglio/ScribIdea/internal/web"
 )
 
 // version è impostata in compilazione dal Makefile.
@@ -38,9 +43,14 @@ const usage = `ScribIdea - personal notes for AI models, over MCP
 Usage:
   scribidea serve
   scribidea user add <username> [--admin] [--name <display name>] [--email <address>]
+  scribidea user list
+  scribidea user password <username>         reads the password from the terminal or stdin
   scribidea token create <username> <client> [--read-only] [--expires <days>d]
   scribidea token list <username>
   scribidea token revoke <token id>
+  scribidea backup                           copies the database to the backup folder
+  scribidea export <file>                    writes all the data as JSON lines
+  scribidea import <file>                    loads an export into an empty database
   scribidea version
 
 Every command accepts --config <file>. Without it, the file is taken from
@@ -103,11 +113,87 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			return err
 		}
 		return withStore(ctx, *cfgPath, stderr, func(e env) error {
-			u, err := e.auth.AddUser(ctx, auth.NewUser{Username: pos[0], DisplayName: *display, Email: *email, Admin: *admin})
+			u, err := e.auth.AddUser(ctx, auth.CLI, auth.NewUser{Username: pos[0], DisplayName: *display, Email: *email, Admin: *admin})
 			if err != nil {
 				return err
 			}
 			fmt.Fprintf(stdout, "User %s created (%s)\n", u.Username, u.Role)
+			fmt.Fprintf(stderr, "To use the web interface set a password: scribidea user password %s\n", u.Username)
+			return nil
+		})
+
+	case "user list":
+		if _, err := parse(fs, rest, 0); err != nil {
+			return err
+		}
+		return withStore(ctx, *cfgPath, stderr, func(e env) error {
+			list, err := e.auth.Users(ctx)
+			if err != nil {
+				return err
+			}
+			return printUsers(stdout, list)
+		})
+
+	case "user password":
+		pos, err := parse(fs, rest, 1)
+		if err != nil {
+			return err
+		}
+		return withStore(ctx, *cfgPath, stderr, func(e env) error {
+			u, err := e.store.UserByUsername(ctx, strings.ToLower(pos[0]))
+			if errors.Is(err, store.ErrNotFound) {
+				return fmt.Errorf("user %q not found", pos[0])
+			}
+			if err != nil {
+				return err
+			}
+			password, err := readPassword(stderr)
+			if err != nil {
+				return err
+			}
+			if err := e.auth.SetPassword(ctx, auth.CLI, u.ID, password); err != nil {
+				return err
+			}
+			fmt.Fprintf(stdout, "Password of %s changed\n", u.Username)
+			return nil
+		})
+
+	case "backup":
+		if _, err := parse(fs, rest, 0); err != nil {
+			return err
+		}
+		return withStore(ctx, *cfgPath, stderr, func(e env) error {
+			path, err := archive.Backup(ctx, e.store, e.cfg.Backup.Dir)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintln(stdout, path)
+			return nil
+		})
+
+	case "export":
+		pos, err := parse(fs, rest, 1)
+		if err != nil {
+			return err
+		}
+		return withStore(ctx, *cfgPath, stderr, func(e env) error { return export(ctx, e.store, pos[0]) })
+
+	case "import":
+		pos, err := parse(fs, rest, 1)
+		if err != nil {
+			return err
+		}
+		return withStore(ctx, *cfgPath, stderr, func(e env) error {
+			f, err := os.Open(pos[0])
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			n, err := archive.Import(ctx, e.store, f)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(stdout, "%d items imported\n", n)
 			return nil
 		})
 
@@ -123,7 +209,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			return err
 		}
 		return withStore(ctx, *cfgPath, stderr, func(e env) error {
-			secret, t, err := e.auth.CreateToken(ctx, auth.NewToken{Username: pos[0], Name: pos[1], ReadOnly: *readOnly, TTL: ttl})
+			secret, t, err := e.auth.CreateToken(ctx, auth.CLI, auth.NewToken{Username: pos[0], Name: pos[1], ReadOnly: *readOnly, TTL: ttl})
 			if err != nil {
 				return err
 			}
@@ -152,7 +238,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			return err
 		}
 		return withStore(ctx, *cfgPath, stderr, func(e env) error {
-			if err := e.auth.RevokeToken(ctx, pos[0]); err != nil {
+			if err := e.auth.RevokeToken(ctx, auth.CLI, "", pos[0]); err != nil {
 				return err
 			}
 			fmt.Fprintf(stdout, "Token %s revoked\n", pos[0])
@@ -160,6 +246,46 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		})
 	}
 	return fmt.Errorf("%w: %q", errUsage, name)
+}
+
+// readPassword chiede la password due volte senza mostrarla; se l'ingresso non
+// è un terminale ne legge la prima riga.
+func readPassword(stderr io.Writer) (string, error) {
+	fd := int(os.Stdin.Fd())
+	if !term.IsTerminal(fd) {
+		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil && !errors.Is(err, io.EOF) {
+			return "", err
+		}
+		return strings.TrimRight(line, "\r\n"), nil
+	}
+	var typed [2]string
+	for i, prompt := range []string{"New password: ", "Repeat the password: "} {
+		fmt.Fprint(stderr, prompt)
+		b, err := term.ReadPassword(fd)
+		fmt.Fprintln(stderr)
+		if err != nil {
+			return "", err
+		}
+		typed[i] = string(b)
+	}
+	if typed[0] != typed[1] {
+		return "", errors.New("the two passwords are different")
+	}
+	return typed[0], nil
+}
+
+// export non sovrascrive un file esistente e non ne lascia uno incompleto.
+func export(ctx context.Context, st store.Store, path string) error {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	if err := errors.Join(archive.Export(ctx, st, f), f.Close()); err != nil {
+		os.Remove(path)
+		return err
+	}
+	return nil
 }
 
 // parse accetta le opzioni anche dopo gli argomenti, a differenza del package
@@ -225,41 +351,76 @@ func withStore(ctx context.Context, cfgPath string, stderr io.Writer, fn func(en
 	if err := st.Migrate(ctx); err != nil {
 		return fmt.Errorf("database migration: %w", err)
 	}
-	return fn(env{cfg: cfg, store: st, auth: auth.New(st, log), log: log})
+	return fn(env{cfg: cfg, store: st, auth: auth.New(st, log, cfg.Registration.Mode), log: log})
 }
 
 // openStore è l'unico punto che conosce le implementazioni dei database.
 func openStore(c config.Database) (store.Store, error) {
 	switch c.Driver {
 	case "sqlite":
+		if err := checkOwner(c.DSN); err != nil {
+			return nil, err
+		}
 		return sqlite.Open(c.DSN)
 	}
 	return nil, fmt.Errorf("unsupported database driver %q", c.Driver)
 }
 
-func serve(ctx context.Context, e env) error {
-	mux := http.NewServeMux()
-	mux.Handle("/mcp", mcp.NewHandler(e.auth, notes.New(e.store, e.cfg.Notes.MaxContentBytes), mcp.Options{
-		Version: version, AllowedHosts: e.cfg.Server.AllowedHosts, MaxContentBytes: e.cfg.Notes.MaxContentBytes, Log: e.log,
-	}))
-	srv := &http.Server{
-		Handler:           mux,
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		IdleTimeout:       2 * time.Minute,
-		ErrorLog:          slog.NewLogLogger(e.log.Handler(), slog.LevelWarn),
-	}
-	ln, err := net.Listen("tcp", e.cfg.Server.Listen)
-	if err != nil {
-		return err
-	}
-	if a, ok := ln.Addr().(*net.TCPAddr); ok && !a.IP.IsLoopback() {
-		e.log.Warn("listening beyond localhost without HTTPS: use a VPN or a reverse proxy", "address", a.String())
-	}
-	e.log.Info("ScribIdea started", "version", version, "endpoint", "http://"+ln.Addr().String()+"/mcp", "database", e.cfg.Database.Driver)
+// endpoint è un server HTTP in ascolto su un proprio indirizzo.
+type endpoint struct {
+	name, address string
+	handler       http.Handler
+}
 
-	done := make(chan error, 1)
-	go func() { done <- srv.Serve(ln) }()
+func serve(ctx context.Context, e env) error {
+	calls := &mcp.CallLog{}
+	svc := notes.New(e.store, e.cfg.Notes.MaxContentBytes, e.cfg.Notes.MaxPerUser)
+	mux := http.NewServeMux()
+	mux.Handle("/mcp", mcp.NewHandler(e.auth, svc, mcp.Options{
+		Version: version, AllowedHosts: e.cfg.Server.AllowedHosts, MaxContentBytes: e.cfg.Notes.MaxContentBytes,
+		RequestsPerMinute: e.cfg.Server.RequestsPerMinute, Calls: calls, Log: e.log,
+	}))
+	endpoints := []endpoint{{"MCP", e.cfg.Server.Listen, mux}}
+	if e.cfg.Web.Enabled {
+		h, err := web.NewHandler(e.store, e.auth, svc, web.Options{
+			Version: version, Driver: e.cfg.Database.Driver, BackupDir: e.cfg.Backup.Dir,
+			AllowedHosts: e.cfg.Server.AllowedHosts, BehindProxy: e.cfg.Server.BehindProxy,
+			MaxContentBytes: e.cfg.Notes.MaxContentBytes, Calls: calls, Log: e.log,
+		})
+		if err != nil {
+			return err
+		}
+		endpoints = append(endpoints, endpoint{"web", e.cfg.Web.Listen, h})
+	}
+
+	e.log.Info("ScribIdea starting", "version", version, "database", e.cfg.Database.Driver)
+	var servers []*http.Server
+	done := make(chan error, len(endpoints))
+	// Un errore di avvio chiude anche i server già partiti.
+	defer func() {
+		for _, srv := range servers {
+			srv.Close()
+		}
+	}()
+	for _, ep := range endpoints {
+		ln, err := net.Listen("tcp", ep.address)
+		if err != nil {
+			return err
+		}
+		if a, ok := ln.Addr().(*net.TCPAddr); ok && !a.IP.IsLoopback() && !e.cfg.Server.BehindProxy {
+			e.log.Warn("listening beyond localhost without HTTPS: use a VPN or a reverse proxy", "address", a.String())
+		}
+		srv := &http.Server{
+			Handler:           ep.handler,
+			ReadHeaderTimeout: 10 * time.Second,
+			ReadTimeout:       30 * time.Second,
+			IdleTimeout:       2 * time.Minute,
+			ErrorLog:          slog.NewLogLogger(e.log.Handler(), slog.LevelWarn),
+		}
+		servers = append(servers, srv)
+		go func() { done <- srv.Serve(ln) }()
+		e.log.Info("listening", "service", ep.name, "address", ln.Addr().String())
+	}
 	select {
 	case err := <-done:
 		return err
@@ -268,13 +429,30 @@ func serve(ctx context.Context, e env) error {
 	e.log.Info("ScribIdea stopping")
 	stopCtx, cancel := context.WithTimeout(context.Background(), shutdownGrace)
 	defer cancel()
-	// Un client può tenere aperto un flusso senza limiti di tempo: scaduta
-	// l'attesa, le connessioni rimaste si chiudono e l'arresto è regolare.
-	if err := srv.Shutdown(stopCtx); errors.Is(err, context.DeadlineExceeded) {
-		return srv.Close()
-	} else {
-		return err
+	for _, srv := range servers {
+		// Un client può tenere aperto un flusso senza limiti di tempo: scaduta
+		// l'attesa, le connessioni rimaste si chiudono e l'arresto è regolare.
+		if err := srv.Shutdown(stopCtx); err != nil && !errors.Is(err, context.DeadlineExceeded) {
+			return err
+		}
 	}
+	return nil
+}
+
+func printUsers(out io.Writer, list []store.UserInfo) error {
+	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(w, "USERNAME\tROLE\tSTATUS\tNOTES\tWEB PASSWORD\tCREATED")
+	for _, u := range list {
+		status, password := string(u.Status), "not set"
+		if u.DeletedAt != nil {
+			status = "deleted"
+		}
+		if u.PasswordHash != "" {
+			password = "set"
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\t%d\t%s\t%s\n", u.Username, u.Role, status, u.Notes, password, date(&u.CreatedAt))
+	}
+	return w.Flush()
 }
 
 func printTokens(out io.Writer, list []store.Token) error {

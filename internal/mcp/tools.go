@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -16,8 +17,9 @@ import (
 )
 
 type tools struct {
-	svc *notes.Service
-	log *slog.Logger
+	svc   *notes.Service
+	log   *slog.Logger
+	calls *CallLog
 }
 
 type saveInput struct {
@@ -86,32 +88,32 @@ type deleteOutput struct {
 
 func (t tools) save(ctx context.Context, req *sdk.CallToolRequest, in saveInput) (*sdk.CallToolResult, savedOutput, error) {
 	n, err := t.svc.Save(ctx, principal(req), in.Title, in.Content)
-	return nil, saved(n), t.public("save_note", err)
+	return nil, saved(n), t.done(req, "save_note", err)
 }
 
 func (t tools) search(ctx context.Context, req *sdk.CallToolRequest, in searchInput) (*sdk.CallToolResult, searchOutput, error) {
 	list, err := t.svc.Search(ctx, principal(req), in.Query, in.Limit)
-	return nil, searchOutput{summaries(list)}, t.public("search_notes", err)
+	return nil, searchOutput{summaries(list)}, t.done(req, "search_notes", err)
 }
 
 func (t tools) list(ctx context.Context, req *sdk.CallToolRequest, in listInput) (*sdk.CallToolResult, listOutput, error) {
 	list, total, err := t.svc.List(ctx, principal(req), notes.ListOptions{Limit: in.Limit, Offset: in.Offset, From: in.From, To: in.To})
-	return nil, listOutput{summaries(list), total}, t.public("list_notes", err)
+	return nil, listOutput{summaries(list), total}, t.done(req, "list_notes", err)
 }
 
 func (t tools) get(ctx context.Context, req *sdk.CallToolRequest, in idInput) (*sdk.CallToolResult, noteOutput, error) {
 	n, err := t.svc.Get(ctx, principal(req), in.ID)
-	return nil, noteOutput{n.ID, n.Title, n.Content, n.Source, formatTime(n.CreatedAt), formatTime(n.UpdatedAt)}, t.public("get_note", err)
+	return nil, noteOutput{n.ID, n.Title, n.Content, n.Source, formatTime(n.CreatedAt), formatTime(n.UpdatedAt)}, t.done(req, "get_note", err)
 }
 
 func (t tools) update(ctx context.Context, req *sdk.CallToolRequest, in updateInput) (*sdk.CallToolResult, savedOutput, error) {
 	n, err := t.svc.Update(ctx, principal(req), in.ID, in.Title, in.Content)
-	return nil, saved(n), t.public("update_note", err)
+	return nil, saved(n), t.done(req, "update_note", err)
 }
 
 func (t tools) delete(ctx context.Context, req *sdk.CallToolRequest, in idInput) (*sdk.CallToolResult, deleteOutput, error) {
 	err := t.svc.Delete(ctx, principal(req), in.ID)
-	return nil, deleteOutput{in.ID, err == nil}, t.public("delete_note", err)
+	return nil, deleteOutput{in.ID, err == nil}, t.done(req, "delete_note", err)
 }
 
 // principal ricava l'identità solo dal token. Senza token restituisce
@@ -125,9 +127,12 @@ func principal(req *sdk.CallToolRequest) auth.Principal {
 	return auth.Principal{UserID: ti.UserID, Client: client, Scopes: ti.Scopes}
 }
 
-// public lascia passare gli errori dovuti alla richiesta e nasconde i dettagli
-// di quelli interni, che finiscono nel log.
-func (t tools) public(tool string, err error) error {
+// done annota la chiamata e prepara l'errore per il client: lascia passare
+// quelli dovuti alla richiesta e nasconde i dettagli di quelli interni, che
+// finiscono nel log.
+func (t tools) done(req *sdk.CallToolRequest, tool string, err error) error {
+	p := principal(req)
+	t.calls.add(Call{Time: time.Now(), UserID: p.UserID, Client: p.Client, Tool: tool, OK: err == nil})
 	var in *notes.InputError
 	if err == nil || errors.As(err, &in) {
 		return err

@@ -42,9 +42,12 @@ func TestExampleIsValid(t *testing.T) {
 
 func TestInvalid(t *testing.T) {
 	cases := map[string]string{
-		"":                                                   "dsn is required",
-		"database: {dsn: x, drivr: sqlite}":                  "drivr",
-		"database: {dsn: x, driver: postgres}":               "not available yet",
+		"":                                     "dsn is required",
+		"database: {dsn: x, drivr: sqlite}":    "drivr",
+		"database: {dsn: x, driver: postgres}": "not available yet",
+		"database: {dsn: x}\nregistration: {mode: closed}":   "registration.mode",
+		"database: {dsn: x}\nweb: {listen: a}":               "web.listen",
+		"database: {dsn: x}\nnotes: {max_per_user: -1}":      "negative",
 		"database: {dsn: x, driver: oracle}":                 "unknown driver",
 		"database: {dsn: x}\nserver: {listen: a}":            "server.listen",
 		"database: {dsn: x}\nlog: {level: all}":              "log.level",

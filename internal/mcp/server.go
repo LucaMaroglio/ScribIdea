@@ -8,17 +8,15 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"net"
 	"net/http"
-	"net/url"
 	"slices"
-	"strings"
 	"time"
 
 	sdkauth "github.com/modelcontextprotocol/go-sdk/auth"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/LucaMaroglio/ScribIdea/internal/auth"
+	"github.com/LucaMaroglio/ScribIdea/internal/httpx"
 	"github.com/LucaMaroglio/ScribIdea/internal/notes"
 )
 
@@ -32,10 +30,16 @@ type Options struct {
 	AllowedHosts []string
 	// MaxContentBytes dimensiona il limite del corpo delle richieste.
 	MaxContentBytes int
-	Log             *slog.Logger
+	// RequestsPerMinute limita ogni token; zero: nessun limite.
+	RequestsPerMinute int
+	Calls             *CallLog // facoltativo
+	Log               *slog.Logger
 }
 
-const clientKey = "client"
+const (
+	clientKey = "client"
+	tokenKey  = "token"
+)
 
 // NewHandler restituisce l'endpoint MCP completo di autenticazione.
 func NewHandler(authn *auth.Service, svc *notes.Service, o Options) http.Handler {
@@ -53,7 +57,7 @@ func NewHandler(authn *auth.Service, svc *notes.Service, o Options) http.Handler
 		Logger:    sdkLogger(o.Log),
 		// Nel JSON un carattere può occupare fino a sei byte (\u0000).
 		MaxRequestBodyBytes: int64(o.MaxContentBytes)*6 + 64*1024,
-		// Sostituito da checkHost, che ammette anche il dominio pubblico dietro
+		// Sostituito da CheckHost, che ammette anche il dominio pubblico dietro
 		// un reverse proxy locale.
 		DisableLocalhostProtection: true,
 	})
@@ -67,35 +71,26 @@ func NewHandler(authn *auth.Service, svc *notes.Service, o Options) http.Handler
 			o.Log.Error("authentication failed", "error", err)
 			return nil, errors.New("internal error")
 		}
-		return &sdkauth.TokenInfo{UserID: p.UserID, Scopes: p.Scopes, Extra: map[string]any{clientKey: p.Client}}, nil
+		return &sdkauth.TokenInfo{UserID: p.UserID, Scopes: p.Scopes, Extra: map[string]any{clientKey: p.Client, tokenKey: p.TokenID}}, nil
 	}
 	// La scadenza è già controllata da Authenticate.
 	bearer := sdkauth.RequireBearerToken(verify, &sdkauth.RequireBearerTokenOptions{AllowMissingExpiration: true})
-	return checkHost(o.AllowedHosts, bearer(h))
+	return httpx.CheckHost(o.AllowedHosts, bearer(limit(o.RequestsPerMinute, h)))
 }
 
-// checkHost rifiuta le richieste con Host o Origin estranei, come chiede la
-// specifica MCP contro il DNS rebinding.
-func checkHost(allowed []string, next http.Handler) http.Handler {
-	ok := func(host string) bool {
-		host = strings.ToLower(strings.TrimSuffix(host, "."))
-		if host == "localhost" {
-			return true
-		}
-		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
-			return true
-		}
-		return slices.ContainsFunc(allowed, func(a string) bool { return strings.EqualFold(a, host) })
+// limit contiene i modelli che ripetono le chiamate senza fermarsi.
+func limit(perMinute int, next http.Handler) http.Handler {
+	if perMinute <= 0 {
+		return next
 	}
+	l := httpx.NewLimiter(perMinute, time.Minute)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		valid := ok((&url.URL{Host: r.Host}).Hostname())
-		if origins := r.Header.Values("Origin"); len(origins) > 0 {
-			u, err := url.Parse(origins[0])
-			valid = valid && len(origins) == 1 && err == nil && ok(u.Hostname())
-		}
-		if !valid {
-			http.Error(w, "host or origin not allowed", http.StatusForbidden)
-			return
+		if ti := sdkauth.TokenInfoFromContext(r.Context()); ti != nil {
+			if id, _ := ti.Extra[tokenKey].(string); !l.Allow(id) {
+				w.Header().Set("Retry-After", "10")
+				http.Error(w, "too many requests", http.StatusTooManyRequests)
+				return
+			}
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -111,7 +106,7 @@ func newServer(svc *notes.Service, o Options, write bool) *sdk.Server {
 			Capabilities: &sdk.ServerCapabilities{Tools: &sdk.ToolCapabilities{ListChanged: false}},
 		},
 	)
-	t := tools{svc: svc, log: o.Log}
+	t := tools{svc: svc, log: o.Log, calls: o.Calls}
 	no, yes := false, true
 
 	sdk.AddTool(s, &sdk.Tool{
@@ -142,8 +137,8 @@ func newServer(svc *notes.Service, o Options, write bool) *sdk.Server {
 	}, t.save)
 	sdk.AddTool(s, &sdk.Tool{
 		Name: "update_note",
-		Description: "Change the text and/or title of an existing note. The new content replaces the whole text and the previous " +
-			"version is not kept: read the note with get_note first and send the complete new text.",
+		Description: "Change the text and/or title of an existing note. The new content replaces the whole text: " +
+			"read the note with get_note first and send the complete new text.",
 		Annotations: &sdk.ToolAnnotations{Title: "Update note", DestructiveHint: &yes, IdempotentHint: true, OpenWorldHint: &no},
 	}, t.update)
 	sdk.AddTool(s, &sdk.Tool{

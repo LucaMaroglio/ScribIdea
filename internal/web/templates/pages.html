@@ -1,0 +1,277 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.Title}} · ScribIdea</title>
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+<div class="bar">
+<a class="brand" href="/"><img src="/static/logo.svg" alt="" width="32" height="32">ScribIdea</a>
+{{if and .User (eq .User.Status "active")}}<nav>
+<a href="/">{{.T "Notes"}}</a>
+<a href="/trash">{{.T "Trash"}}</a>
+<a href="/tokens">{{.T "Tokens"}}</a>
+<a href="/account">{{.T "Account"}}</a>
+{{if eq .User.Role "admin"}}<span class="sep" aria-hidden="true"></span>
+<a href="/admin">{{.T "Status"}}</a>
+<a href="/admin/users">{{.T "Users"}}</a>
+<a href="/admin/audit">{{.T "Log"}}</a>{{end}}
+</nav>{{end}}
+{{if .User}}<form class="out" method="post" action="/logout"><span>{{.User.Username}}</span><button class="plain">{{.T "Sign out"}}</button></form>{{end}}
+</div>
+</header>
+<main>
+{{if .Flash}}<p class="flash" role="status">{{.Flash}}</p>{{end}}
+{{if .Error}}<p class="flash bad" role="alert">{{.Error}}</p>{{end}}
+{{.Body}}
+</main>
+</body>
+</html>{{end}}
+
+{{define "error"}}<h1>{{.Title}}</h1>
+<p><a href="/">{{.T "Back to notes"}}</a></p>{{end}}
+
+{{define "pending"}}<h1>{{.Title}}</h1>
+<p>{{.T "Your request has been received. You will be able to use ScribIdea once an administrator approves it."}}</p>{{end}}
+
+{{define "login"}}<section class="narrow">
+<h1>{{.Title}}</h1>
+<form method="post" action="/login">
+<label>{{.T "Username"}}<input name="username" value="{{.Data}}" autocomplete="username" autocapitalize="none" required autofocus></label>
+<label>{{.T "Password"}}<input name="password" type="password" autocomplete="current-password" required></label>
+<button>{{.T "Sign in"}}</button>
+</form>
+<p>{{.T "No account yet?"}} <a href="/register">{{.T "Create an account"}}</a></p>
+</section>{{end}}
+
+{{define "register"}}<section class="narrow">
+<h1>{{.Title}}</h1>
+{{if .Data.Approval}}<p>{{.T "An administrator must approve your request before you can use the service."}}</p>{{end}}
+<form method="post" action="/register">
+<label>{{.T "Username"}}<input name="username" value="{{.Data.In.Username}}" autocomplete="username" autocapitalize="none" maxlength="63" required autofocus></label>
+<label>{{.T "Full name"}} <small>{{.T "optional"}}</small><input name="display_name" value="{{.Data.In.DisplayName}}" autocomplete="name"></label>
+<label>{{.T "Email"}} <small>{{.T "optional"}}</small><input name="email" type="email" value="{{.Data.In.Email}}" autocomplete="email"></label>
+<label>{{.T "Password"}} <small>{{.T "At least %d characters." .Data.Min}}</small><input name="password" type="password" autocomplete="new-password" minlength="{{.Data.Min}}" required></label>
+<label>{{.T "Repeat the password"}}<input name="password2" type="password" autocomplete="new-password" required></label>
+<button>{{.T "Create an account"}}</button>
+</form>
+<p>{{.T "Already registered?"}} <a href="/login">{{.T "Sign in"}}</a></p>
+</section>{{end}}
+
+{{define "pager"}}{{with .Data.Pager}}{{if or .Prev .Next}}<nav class="pager">
+{{if .Prev}}<a href="?page={{.Prev}}">← {{$.T "Newer"}}</a>{{end}}
+<span>{{$.T "Page %d" .Page}}</span>
+{{if .Next}}<a href="?page={{.Next}}">{{$.T "Older"}} →</a>{{end}}
+</nav>{{end}}{{end}}{{end}}
+
+{{define "notes"}}{{$d := .Data}}<div class="head">
+<h1>{{.Title}}</h1>
+{{if not $d.Owner}}<a class="button" href="/notes/new">{{.T "New note"}}</a>{{end}}
+</div>
+{{with $d.Owner}}<p class="notice">{{$.T "Notes of %s, read-only. Every access is recorded in the log." .Username}} <a href="/admin/users/{{.ID}}">{{$.T "Back"}}</a></p>{{end}}
+<form class="search" method="get" role="search">
+<input type="search" name="q" value="{{$d.Query}}" aria-label="{{.T "Search notes"}}" placeholder="{{.T "Search notes"}}">
+<button>{{.T "Search"}}</button>
+</form>
+{{if $d.Query}}<p class="muted">{{.T "%d results for “%s”" $d.Total $d.Query}} · <a href="?">{{.T "Show all"}}</a></p>
+{{else if $d.Total}}<p class="muted">{{.T "%d notes" $d.Total}}</p>{{end}}
+{{if $d.Notes}}<ul class="notes">
+{{range $d.Notes}}<li><a href="{{$d.Base}}{{.ID}}"><strong>{{.Title}}</strong><span>{{.Excerpt}}</span><time>{{$.Time .CreatedAt}}</time></a></li>
+{{end}}</ul>
+{{else if $d.Query}}<p>{{.T "No notes match your search."}}</p>
+{{else}}<p>{{.T "No notes yet."}}{{if not $d.Owner}} {{.T "Write one here, or ask your AI model to save it after connecting it with a token."}}{{end}}</p>{{end}}
+{{template "pager" .}}{{end}}
+
+{{define "note"}}{{$n := .Data.Note}}<p><a href="{{.Data.Return}}">← {{.T "Back to notes"}}</a></p>
+{{with .Data.Owner}}<p class="notice">{{$.T "Notes of %s, read-only. Every access is recorded in the log." .Username}}</p>{{end}}
+<article>
+<h1>{{$n.Title}}</h1>
+<p class="muted">{{.T "Created"}} {{.Time $n.CreatedAt}} · {{.T "Updated"}} {{.Time $n.UpdatedAt}} · {{.T "Source"}}: {{$n.Source}}</p>
+<div class="text">{{$n.Content}}</div>
+</article>
+{{if not .Data.Owner}}<div class="actions">
+<a class="button" href="/notes/{{$n.ID}}/edit">{{.T "Edit"}}</a>
+<a class="button second" href="/notes/{{$n.ID}}/history">{{.T "Previous versions"}}</a>
+<form method="post" action="/notes/{{$n.ID}}/delete"><button class="second">{{.T "Move to trash"}}</button></form>
+</div>{{end}}{{end}}
+
+{{define "edit"}}<h1>{{.Title}}</h1>
+<form method="post" action="/notes{{with .Data.ID}}/{{.}}{{end}}">
+<label>{{.T "Title"}} {{if not .Data.ID}}<small>{{.T "if empty, the first words of the text are used"}}</small>{{end}}<input name="title" value="{{.Data.Title}}" maxlength="200"></label>
+<label>{{.T "Text"}}<textarea name="content" rows="16" required>
+{{.Data.Content}}</textarea></label>
+<div class="actions"><button>{{.T "Save"}}</button>
+<a class="button second" href="/{{with .Data.ID}}notes/{{.}}{{end}}">{{.T "Cancel"}}</a></div>
+</form>{{end}}
+
+{{define "history"}}<p><a href="/notes/{{.Data.Note.ID}}">← {{.T "Back to the note"}}</a></p>
+<h1>{{.Title}}</h1>
+<p class="muted">{{.Data.Note.Title}} · {{.T "The last %d versions are kept." .Data.Keep}}</p>
+{{range .Data.Revisions}}<details class="card"><summary>{{$.Time .WrittenAt}} · {{.Title}}</summary>
+<div class="text">{{.Content}}</div>
+<form method="post" action="/notes/{{.NoteID}}/revert"><input type="hidden" name="revision" value="{{.ID}}"><button>{{$.T "Restore this version"}}</button></form>
+</details>
+{{else}}<p>{{.T "This note has no previous versions."}}</p>{{end}}{{end}}
+
+{{define "trash"}}<h1>{{.Title}}</h1>
+{{if .Data.Notes}}<p class="muted">{{.T "Deleted notes stay here until you remove them."}} {{.T "%d notes" .Data.Total}}</p>
+{{range .Data.Notes}}<div class="card">
+<strong>{{.Title}}</strong>
+<p>{{.Excerpt}}</p>
+<p class="muted">{{$.T "Deleted"}} {{$.Time .DeletedAt}}</p>
+<div class="actions">
+<form method="post" action="/trash/{{.ID}}/restore"><button class="second">{{$.T "Restore"}}</button></form>
+<details class="confirm"><summary>{{$.T "Delete forever"}}</summary>
+<form method="post" action="/trash/{{.ID}}/purge"><p>{{$.T "This cannot be undone."}}</p><button class="danger">{{$.T "Delete forever"}}</button></form></details>
+</div></div>
+{{end}}
+{{template "pager" .}}
+<details class="confirm"><summary>{{.T "Empty trash"}}</summary>
+<form method="post" action="/trash/empty"><p>{{.T "All the notes in the trash will be deleted. This cannot be undone."}}</p><button class="danger">{{.T "Empty trash"}}</button></form></details>
+{{else}}<p>{{.T "The trash is empty."}}</p>{{end}}{{end}}
+
+{{define "tokens"}}<h1>{{.Title}}</h1>
+<p>{{.T "Each client needs its own token, so you can revoke one without affecting the others."}}</p>
+{{with .Data.Secret}}<section class="secret">
+<h2>{{$.T "Token for %s" $.Data.Name}}</h2>
+<p>{{$.T "Copy it now: it cannot be shown again."}}</p>
+<pre>{{.}}</pre>
+<p>{{$.T "To connect Claude Code, replace the address if the service is on another machine:"}}</p>
+<pre>claude mcp add --transport http --scope user scribidea http://127.0.0.1:8080/mcp --header "Authorization: Bearer {{.}}"</pre>
+</section>{{end}}
+{{if .Data.Tokens}}<div class="scroll"><table>
+<tr><th>{{.T "Client"}}</th><th>{{.T "Status"}}</th><th>{{.T "Access"}}</th><th>{{.T "Expires"}}</th><th>{{.T "Last used"}}</th><th></th></tr>
+{{range .Data.Tokens}}<tr><td>{{.Name}}</td>
+<td>{{if .Revoked}}{{$.T "Revoked"}}{{else if .Expired}}{{$.T "Expired"}}{{else}}{{$.T "Active"}}{{end}}</td>
+<td>{{if .ReadOnly}}{{$.T "Read-only"}}{{else}}{{$.T "Read-write"}}{{end}}</td>
+<td>{{with .ExpiresAt}}{{$.Time .}}{{else}}{{$.T "never"}}{{end}}</td>
+<td>{{with .LastUsedAt}}{{$.Time .}}{{else}}{{$.T "never"}}{{end}}</td>
+<td>{{if not .Revoked}}<form method="post" action="/tokens/{{.ID}}/revoke"><button class="second small">{{$.T "Revoke"}}</button></form>{{end}}</td></tr>
+{{end}}</table></div>{{else}}<p>{{.T "No tokens."}}</p>{{end}}
+<h2>{{.T "New token"}}</h2>
+<form class="card" method="post" action="/tokens">
+<label>{{.T "Client name"}} <small>{{.T "for example: claude-code-mac"}}</small><input name="name" maxlength="100" value="{{if not .Data.Secret}}{{.Data.Name}}{{end}}" required></label>
+<label>{{.T "Expires after (days)"}} <small>{{.T "empty: never"}}</small><input name="days" type="number" min="1" max="3650"></label>
+<label class="check"><input name="read_only" type="checkbox" value="1">{{.T "Read-only"}}</label>
+<button>{{.T "Create token"}}</button>
+</form>{{end}}
+
+{{define "account"}}<h1>{{.Title}}</h1>
+<p>{{.User.Username}}{{with .User.DisplayName}} · {{.}}{{end}}{{with .User.Email}} · {{.}}{{end}} · {{.T (print .User.Role)}}</p>
+<h2>{{.T "Change password"}}</h2>
+<form class="card" method="post" action="/account/password">
+<label>{{.T "Current password"}}<input name="current" type="password" autocomplete="current-password" required></label>
+<label>{{.T "New password"}} <small>{{.T "At least %d characters." .Data.Min}}</small><input name="password" type="password" autocomplete="new-password" minlength="{{.Data.Min}}" required></label>
+<label>{{.T "Repeat the password"}}<input name="password2" type="password" autocomplete="new-password" required></label>
+<p class="muted">{{.T "All your web sessions will be closed."}}</p>
+<button>{{.T "Change password"}}</button>
+</form>
+<h2>{{.T "Recent activity"}}</h2>
+<div class="scroll"><table>
+<tr><th>{{.T "When"}}</th><th>{{.T "Operation"}}</th><th>{{.T "Client"}}</th></tr>
+{{range .Data.Entries}}<tr><td>{{$.Time .CreatedAt}}</td><td>{{$.Action .Action}}</td><td>{{.Client}}</td></tr>
+{{else}}<tr><td colspan="3">{{.T "No operations."}}</td></tr>{{end}}
+</table></div>{{end}}
+
+{{define "status"}}{{$d := .Data}}<h1>{{.Title}}</h1>
+<dl>
+<dt>{{.T "Version"}}</dt><dd>{{$d.Version}}</dd>
+<dt>{{.T "Running since"}}</dt><dd>{{.Time $d.Started}}</dd>
+<dt>{{.T "Database"}}</dt><dd>{{$d.Driver}}</dd>
+<dt>{{.T "Users"}}</dt><dd>{{$d.Users}}{{if $d.Pending}} · <a href="/admin/users">{{.T "%d waiting for approval" $d.Pending}}</a>{{end}}</dd>
+<dt>{{.T "Notes"}}</dt><dd>{{$d.Notes}} · {{.T "%d in the trash" $d.Trashed}}</dd>
+</dl>
+<h2>{{.T "Latest MCP calls"}}</h2>
+{{if $d.Calls}}<div class="scroll"><table>
+<tr><th>{{.T "When"}}</th><th>{{.T "User"}}</th><th>{{.T "Client"}}</th><th>{{.T "Tool"}}</th><th>{{.T "Result"}}</th></tr>
+{{range $d.Calls}}<tr><td>{{$.Time .Time}}</td><td>{{index $d.Names .UserID}}</td><td>{{.Client}}</td><td><code>{{.Tool}}</code></td><td>{{if .OK}}OK{{else}}{{$.T "error"}}{{end}}</td></tr>
+{{end}}</table></div>{{else}}<p>{{.T "No calls since the service started."}}</p>{{end}}
+<h2>{{.T "Registration"}}</h2>
+<form class="card" method="post" action="/admin/registration">
+<label class="check"><input type="radio" name="mode" value="{{$d.ModeApproval}}"{{if eq $d.Mode $d.ModeApproval}} checked{{end}}>{{.T "On approval: an administrator must accept each new user"}}</label>
+<label class="check"><input type="radio" name="mode" value="{{$d.ModeOpen}}"{{if eq $d.Mode $d.ModeOpen}} checked{{end}}>{{.T "Open: new users can use the service at once"}}</label>
+<button>{{.T "Save"}}</button>
+</form>
+<h2>{{.T "Backups"}}</h2>
+<p>{{.T "Backups are saved on the server in %s." $d.BackupDir}}</p>
+{{if $d.Backups}}<div class="scroll"><table>
+<tr><th>{{.T "File"}}</th><th>{{.T "Date"}}</th><th>{{.T "Size"}}</th></tr>
+{{range $d.Backups}}<tr><td><code>{{.Name}}</code></td><td>{{$.Time .Time}}</td><td>{{.KB}} KB</td></tr>
+{{end}}</table></div>{{else}}<p>{{.T "No backups yet."}}</p>{{end}}
+<form method="post" action="/admin/backup"><button>{{.T "Create backup"}}</button></form>{{end}}
+
+{{define "users"}}<h1>{{.Title}}</h1>
+{{with .Data.Password}}<section class="secret">
+<h2>{{$.T "Temporary password for %s" $.Data.Created}}</h2>
+<p>{{$.T "Copy it now: it cannot be shown again."}}</p>
+<pre>{{.}}</pre>
+</section>{{end}}
+<div class="scroll"><table>
+<tr><th>{{.T "Username"}}</th><th>{{.T "Full name"}}</th><th>{{.T "Role"}}</th><th>{{.T "Status"}}</th><th>{{.T "Notes"}}</th><th></th></tr>
+{{range .Data.Users}}<tr><td><a href="/admin/users/{{.ID}}">{{.Username}}</a></td><td>{{.DisplayName}}</td><td>{{$.T (print .Role)}}</td>
+<td>{{if .DeletedAt}}{{$.T "deleted"}}{{else}}{{$.T (print .Status)}}{{end}}</td><td>{{.Notes}}</td>
+<td>{{if eq .Status "pending"}}<div class="actions"><form method="post" action="/admin/users/{{.ID}}/approve"><button class="small">{{$.T "Approve"}}</button></form>
+<form method="post" action="/admin/users/{{.ID}}/reject"><button class="second small">{{$.T "Reject"}}</button></form></div>{{end}}</td></tr>
+{{end}}</table></div>
+<h2>{{.T "New user"}}</h2>
+<form class="card" method="post" action="/admin/users">
+<label>{{.T "Username"}}<input name="username" value="{{.Data.In.Username}}" maxlength="63" autocapitalize="none" autocomplete="off" required></label>
+<label>{{.T "Full name"}} <small>{{.T "optional"}}</small><input name="display_name" value="{{.Data.In.DisplayName}}" autocomplete="off"></label>
+<label>{{.T "Email"}} <small>{{.T "optional"}}</small><input name="email" type="email" value="{{.Data.In.Email}}" autocomplete="off"></label>
+<label class="check"><input name="admin" type="checkbox" value="1"{{if .Data.In.Admin}} checked{{end}}>{{.T "Administrator"}}</label>
+<button>{{.T "Create user"}}</button>
+</form>{{end}}
+
+{{define "user"}}{{$u := .Data.Target}}{{$base := print "/admin/users/" $u.ID}}<p><a href="/admin/users">← {{.T "Back to users"}}</a></p>
+<h1>{{.Title}}</h1>
+{{with .Data.Password}}<section class="secret">
+<h2>{{$.T "Temporary password for %s" $u.Username}}</h2>
+<p>{{$.T "Copy it now: it cannot be shown again."}}</p>
+<pre>{{.}}</pre>
+</section>{{end}}
+<dl>
+<dt>{{.T "Status"}}</dt><dd>{{if $u.DeletedAt}}{{.T "deleted"}}{{else}}{{.T (print $u.Status)}}{{end}}</dd>
+<dt>{{.T "Role"}}</dt><dd>{{.T (print $u.Role)}}</dd>
+{{with $u.DisplayName}}<dt>{{$.T "Full name"}}</dt><dd>{{.}}</dd>{{end}}
+{{with $u.Email}}<dt>{{$.T "Email"}}</dt><dd>{{.}}</dd>{{end}}
+<dt>{{.T "Member since"}}</dt><dd>{{.Time $u.CreatedAt}}</dd>
+</dl>
+{{if .Data.Self}}<p class="notice">{{.T "This is your own account: manage it from the Account page."}}</p>
+{{else}}<div class="actions">
+{{if $u.DeletedAt}}<form method="post" action="{{$base}}/restore"><button>{{.T "Restore user"}}</button></form>
+<details class="confirm"><summary>{{.T "Delete forever"}}</summary>
+<form method="post" action="{{$base}}/purge"><label>{{.T "The user and all their notes will be deleted. This cannot be undone. Type “%s” to confirm." $u.Username}}<input name="confirm" autocomplete="off" autocapitalize="none" required></label>
+<button class="danger">{{.T "Delete forever"}}</button></form></details>
+{{else if eq $u.Status "pending"}}<form method="post" action="{{$base}}/approve"><button>{{.T "Approve"}}</button></form>
+<form method="post" action="{{$base}}/reject"><button class="second">{{.T "Reject"}}</button></form>
+{{else}}<a class="button second" href="{{$base}}/notes">{{.T "Read notes"}}</a>
+{{if eq $u.Status "blocked"}}<form method="post" action="{{$base}}/unblock"><button class="second">{{.T "Unblock"}}</button></form>
+{{else}}<form method="post" action="{{$base}}/block"><button class="second">{{.T "Block"}}</button></form>{{end}}
+<form method="post" action="{{$base}}/password"><button class="second">{{.T "Reset password"}}</button></form>
+<form method="post" action="{{$base}}/delete"><button class="second">{{.T "Delete user"}}</button></form>{{end}}
+</div>{{end}}
+<h2>{{.T "Tokens"}}</h2>
+{{if .Data.Tokens}}<div class="scroll"><table>
+<tr><th>{{.T "Client"}}</th><th>{{.T "Status"}}</th><th>{{.T "Access"}}</th><th>{{.T "Last used"}}</th><th></th></tr>
+{{range .Data.Tokens}}<tr><td>{{.Name}}</td>
+<td>{{if .Revoked}}{{$.T "Revoked"}}{{else if .Expired}}{{$.T "Expired"}}{{else}}{{$.T "Active"}}{{end}}</td>
+<td>{{if .ReadOnly}}{{$.T "Read-only"}}{{else}}{{$.T "Read-write"}}{{end}}</td>
+<td>{{with .LastUsedAt}}{{$.Time .}}{{else}}{{$.T "never"}}{{end}}</td>
+<td>{{if not .Revoked}}<form method="post" action="{{$base}}/tokens/{{.ID}}/revoke"><button class="second small">{{$.T "Revoke"}}</button></form>{{end}}</td></tr>
+{{end}}</table></div>{{else}}<p>{{.T "No tokens."}}</p>{{end}}{{end}}
+
+{{define "audit"}}{{$names := .Data.Names}}<h1>{{.Title}}</h1>
+<div class="scroll"><table>
+<tr><th>{{.T "When"}}</th><th>{{.T "Operation"}}</th><th>{{.T "User"}}</th><th>{{.T "By"}}</th><th>{{.T "Client"}}</th><th>{{.T "Detail"}}</th></tr>
+{{range .Data.Entries}}<tr><td>{{$.Time .CreatedAt}}</td><td>{{$.Action .Action}}</td>
+<td>{{or (index $names .UserID) .UserID}}</td>
+<td>{{if .ActorID}}{{or (index $names .ActorID) .ActorID}}{{else}}{{$.T "terminal"}}{{end}}</td>
+<td>{{.Client}}</td><td class="detail">{{.TargetID}}</td></tr>
+{{else}}<tr><td colspan="6">{{.T "No operations."}}</td></tr>{{end}}
+</table></div>
+{{template "pager" .}}{{end}}

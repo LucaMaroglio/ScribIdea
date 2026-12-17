@@ -10,6 +10,7 @@ coverage.out
 
 # Dati e configurazioni locali
 /data/
+/backups/
 /config.yaml
 *.db
 *.db-shm

@@ -55,7 +55,7 @@ func TestConcurrentWriters(t *testing.T) {
 		}
 		wg.Go(func() {
 			err := s.InTx(t.Context(), func(q store.Queries) error {
-				if _, err := q.ListAudit(t.Context(), "u", 1); err != nil {
+				if _, err := q.ListAudit(t.Context(), "u", 1, 0); err != nil {
 					return err
 				}
 				return q.AppendAudit(t.Context(), store.AuditEntry{ID: store.NewID(), UserID: "u", Action: "x", CreatedAt: store.Now()})
@@ -66,8 +66,50 @@ func TestConcurrentWriters(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	list, err := b.ListAudit(t.Context(), "u", 100)
+	list, err := b.ListAudit(t.Context(), "u", 100, 0)
 	if err != nil || len(list) != 40 {
 		t.Fatalf("%d righe, errore %v", len(list), err)
+	}
+}
+
+// Dopo eliminazioni a cascata l'indice full-text resta allineato, e il backup
+// è un database completo.
+func TestIndexIntegrityAndBackup(t *testing.T) {
+	dir, ctx := t.TempDir(), t.Context()
+	s := open(t, dir)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(s.Migrate(ctx))
+	for _, name := range []string{"anna", "bruno"} {
+		u := store.User{ID: name, Username: name, Role: store.RoleUser, Status: store.StatusActive, CreatedAt: store.Now()}
+		must(s.CreateUser(ctx, u))
+		must(s.CreateNote(ctx, store.Note{ID: store.NewID(), UserID: name, Title: "t", Content: "parola", CreatedAt: store.Now(), UpdatedAt: store.Now()}))
+	}
+	must(s.PurgeUser(ctx, "anna"))
+	// Con rank = 1 il controllo confronta l'indice con la tabella notes.
+	_, err := s.db.Exec(`INSERT INTO notes_fts (notes_fts, rank) VALUES ('integrity-check', 1)`)
+	must(err)
+
+	path := filepath.Join(dir, "copia.db")
+	must(s.Backup(ctx, path))
+	if err := s.Backup(ctx, path); err == nil {
+		t.Fatal("il backup ha sovrascritto un file esistente")
+	}
+	info, err := os.Stat(path)
+	must(err)
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("permessi del backup %v", info.Mode().Perm())
+	}
+	c, err := Open(path)
+	must(err)
+	defer c.Close()
+	must(c.Migrate(ctx))
+	list, err := c.SearchNotes(ctx, "bruno", store.SearchQuery{Terms: []string{"parola"}, Limit: 5})
+	if err != nil || len(list) != 1 {
+		t.Fatalf("%v %v", list, err)
 	}
 }

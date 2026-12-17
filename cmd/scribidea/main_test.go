@@ -66,6 +66,17 @@ func TestCommands(t *testing.T) {
 	}
 	fail("not found", "token", "revoke", "x")
 
+	if out := ok("user", "list"); !strings.Contains(out, "anna") || !strings.Contains(out, "not set") {
+		t.Errorf("elenco utenti %q", out)
+	}
+	if _, err := os.Stat(strings.TrimSpace(ok("backup"))); err != nil {
+		t.Error(err)
+	}
+	file := filepath.Join(t.TempDir(), "dati.jsonl")
+	ok("export", file)
+	fail("exists", "export", file)
+	fail("already contains users", "import", file)
+
 	for _, args := range [][]string{{"boh"}, {"user"}, {"user", "add"}, {"serve", "extra"}, {"user", "add", "x", "--boh"}} {
 		if _, err := cmd(args...); !errors.Is(err, errUsage) {
 			t.Errorf("%v: errore %v", args, err)
@@ -82,7 +93,7 @@ func TestServeStopsWithOpenRequest(t *testing.T) {
 	addr := ln.Addr().String()
 	ln.Close()
 	cfg := filepath.Join(t.TempDir(), "config.yaml")
-	text := fmt.Sprintf("server: {listen: %q}\ndatabase: {dsn: test.db}\n", addr)
+	text := fmt.Sprintf("server: {listen: %q}\nweb: {listen: \"127.0.0.1:0\"}\ndatabase: {dsn: test.db}\n", addr)
 	if err := os.WriteFile(cfg, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}

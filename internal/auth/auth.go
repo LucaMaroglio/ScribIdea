@@ -11,14 +11,15 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"log/slog"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
+	"github.com/LucaMaroglio/ScribIdea/internal/input"
 	"github.com/LucaMaroglio/ScribIdea/internal/store"
 )
 
@@ -34,8 +35,9 @@ const (
 	// non scrivere sul database a ogni chiamata.
 	touchInterval = time.Minute
 
-	// ClientCLI identifica nel registro le operazioni da terminale.
+	// Client indicati nel registro per le operazioni non eseguite via MCP.
 	ClientCLI = "cli"
+	ClientWeb = "web"
 )
 
 // ErrUnauthorized copre ogni token non valido, senza distinguere il motivo.
@@ -43,11 +45,22 @@ var ErrUnauthorized = errors.New("unauthorized")
 
 var usernameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,62}$`)
 
+// Actor è chi esegue un'operazione, per il registro. ID è vuoto per i comandi
+// da terminale e per chi si registra.
+type Actor struct {
+	ID     string
+	Client string
+}
+
+// CLI indica un comando da terminale.
+var CLI = Actor{Client: ClientCLI}
+
 // Principal è l'identità ricavata da un token valido.
 type Principal struct {
-	UserID string
-	Client string // nome del token
-	Scopes []string
+	UserID  string
+	TokenID string
+	Client  string // nome del token
+	Scopes  []string
 }
 
 func (p Principal) Can(scope string) bool { return slices.Contains(p.Scopes, scope) }
@@ -56,39 +69,65 @@ type Service struct {
 	store store.Store
 	log   *slog.Logger
 	now   func() time.Time
+	// defaultMode vale finché l'amministratore non sceglie una modalità.
+	defaultMode string
 }
 
-func New(s store.Store, log *slog.Logger) *Service {
-	return &Service{store: s, log: log, now: store.Now}
+func New(s store.Store, log *slog.Logger, registrationMode string) *Service {
+	return &Service{store: s, log: log, now: store.Now, defaultMode: registrationMode}
 }
 
 type NewUser struct {
 	Username, DisplayName, Email string
+	Password                     string // facoltativa: senza, niente accesso web
 	Admin                        bool
 }
 
 // AddUser crea un utente già attivo, come previsto per quelli creati
 // direttamente dall'amministratore.
-func (s *Service) AddUser(ctx context.Context, in NewUser) (store.User, error) {
+func (s *Service) AddUser(ctx context.Context, by Actor, in NewUser) (store.User, error) {
+	return s.createUser(ctx, by, in, false)
+}
+
+func (s *Service) createUser(ctx context.Context, by Actor, in NewUser, pending bool) (store.User, error) {
 	now := s.now()
 	u := store.User{
-		ID: store.NewID(), Username: strings.ToLower(in.Username), DisplayName: in.DisplayName, Email: in.Email,
+		ID: store.NewID(), Username: strings.ToLower(strings.TrimSpace(in.Username)),
+		DisplayName: strings.TrimSpace(in.DisplayName), Email: strings.TrimSpace(in.Email),
 		Role: store.RoleUser, Status: store.StatusActive, CreatedAt: now, ApprovedAt: &now,
 	}
 	if in.Admin {
 		u.Role = store.RoleAdmin
 	}
+	if pending {
+		u.Status, u.ApprovedAt = store.StatusPending, nil
+	}
 	if !usernameRE.MatchString(u.Username) {
-		return store.User{}, fmt.Errorf("invalid username %q: use letters, digits, '.', '_' and '-' (at most 63)", in.Username)
+		return store.User{}, input.Errorf("invalid username %q: use letters, digits, '.', '_' and '-' (at most 63)", in.Username)
+	}
+	for _, v := range []string{u.DisplayName, u.Email} {
+		if len(v) > 200 || !utf8.ValidString(v) || strings.ContainsFunc(v, unicode.IsControl) {
+			return store.User{}, input.Errorf("name or email not valid")
+		}
+	}
+	if in.Password != "" {
+		if err := checkPassword(in.Password); err != nil {
+			return store.User{}, err
+		}
+		u.PasswordHash = hashPassword(in.Password)
 	}
 	err := s.store.InTx(ctx, func(q store.Queries) error {
 		if err := q.CreateUser(ctx, u); err != nil {
 			return err
 		}
-		return s.audit(ctx, q, u.ID, "user.create", u.ID)
+		actor := by
+		if actor == (Actor{Client: ClientWeb}) { // si è registrato da solo
+			actor.ID = u.ID
+		}
+		return s.audit(ctx, q, actor, u.ID, "user.create", u.Username)
 	})
 	if errors.Is(err, store.ErrConflict) {
-		return store.User{}, fmt.Errorf("user %q already exists", u.Username)
+		return store.User{}, input.Errorf("user %q already exists", u.Username)
 	}
 	return u, err
 }
@@ -101,20 +140,20 @@ type NewToken struct {
 
 // CreateToken restituisce il token in chiaro, che non è più recuperabile: il
 // database ne conserva solo l'hash.
-func (s *Service) CreateToken(ctx context.Context, in NewToken) (string, store.Token, error) {
+func (s *Service) CreateToken(ctx context.Context, by Actor, in NewToken) (string, store.Token, error) {
 	u, err := s.user(ctx, in.Username)
 	if err != nil {
 		return "", store.Token{}, err
 	}
-	if u.Status != store.StatusActive {
-		return "", store.Token{}, fmt.Errorf("user %q is not active (%s)", u.Username, u.Status)
+	if !u.Active() {
+		return "", store.Token{}, input.Errorf("user %q is not active", u.Username)
 	}
 	name := strings.TrimSpace(in.Name)
 	if name == "" || utf8.RuneCountInString(name) > 100 {
-		return "", store.Token{}, errors.New("the token name must have between 1 and 100 characters")
+		return "", store.Token{}, input.Errorf("the token name must have between 1 and 100 characters")
 	}
 	if in.TTL < 0 {
-		return "", store.Token{}, errors.New("the token duration must be positive")
+		return "", store.Token{}, input.Errorf("the token duration must be positive")
 	}
 	raw := make([]byte, tokenBytes)
 	rand.Read(raw) // non fallisce mai: in caso di errore termina il processo
@@ -135,7 +174,7 @@ func (s *Service) CreateToken(ctx context.Context, in NewToken) (string, store.T
 		if err := q.CreateToken(ctx, t); err != nil {
 			return err
 		}
-		return s.audit(ctx, q, u.ID, "token.create", t.ID)
+		return s.audit(ctx, q, by, u.ID, "token.create", t.Name)
 	})
 	if err != nil {
 		return "", store.Token{}, err
@@ -151,19 +190,23 @@ func (s *Service) ListTokens(ctx context.Context, username string) ([]store.Toke
 	return s.store.ListTokens(ctx, u.ID)
 }
 
-func (s *Service) RevokeToken(ctx context.Context, id string) error {
+// RevokeToken revoca un token. Se owner non è vuoto, il token deve essere suo.
+func (s *Service) RevokeToken(ctx context.Context, by Actor, owner, id string) error {
 	err := s.store.InTx(ctx, func(q store.Queries) error {
 		t, err := q.TokenByID(ctx, id)
 		if err != nil {
 			return err
 		}
+		if owner != "" && t.UserID != owner {
+			return store.ErrNotFound
+		}
 		if err := q.RevokeToken(ctx, id); err != nil {
 			return err
 		}
-		return s.audit(ctx, q, t.UserID, "token.revoke", id)
+		return s.audit(ctx, q, by, t.UserID, "token.revoke", t.Name)
 	})
 	if errors.Is(err, store.ErrNotFound) {
-		return fmt.Errorf("token %q not found", id)
+		return input.Errorf("token %q not found", id)
 	}
 	return err
 }
@@ -189,7 +232,7 @@ func (s *Service) Authenticate(ctx context.Context, secret string) (Principal, e
 	if err != nil {
 		return Principal{}, err
 	}
-	if u.Status != store.StatusActive {
+	if !u.Active() {
 		return Principal{}, ErrUnauthorized
 	}
 	if t.LastUsedAt == nil || now.Sub(*t.LastUsedAt) >= touchInterval {
@@ -198,20 +241,20 @@ func (s *Service) Authenticate(ctx context.Context, secret string) (Principal, e
 			s.log.Warn("cannot update token usage", "token", t.ID, "error", err)
 		}
 	}
-	return Principal{UserID: u.ID, Client: t.Name, Scopes: t.Scopes}, nil
+	return Principal{UserID: u.ID, TokenID: t.ID, Client: t.Name, Scopes: t.Scopes}, nil
 }
 
 func (s *Service) user(ctx context.Context, username string) (store.User, error) {
 	u, err := s.store.UserByUsername(ctx, strings.ToLower(username))
 	if errors.Is(err, store.ErrNotFound) {
-		return u, fmt.Errorf("user %q not found", username)
+		return u, input.Errorf("user %q not found", username)
 	}
 	return u, err
 }
 
-func (s *Service) audit(ctx context.Context, q store.Queries, userID, action, target string) error {
+func (s *Service) audit(ctx context.Context, q store.Queries, by Actor, userID, action, target string) error {
 	return q.AppendAudit(ctx, store.AuditEntry{
-		ID: store.NewID(), UserID: userID, Action: action, TargetID: target, Client: ClientCLI, CreatedAt: s.now(),
+		ID: store.NewID(), UserID: userID, ActorID: by.ID, Action: action, TargetID: target, Client: by.Client, CreatedAt: s.now(),
 	})
 }
 

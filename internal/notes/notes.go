@@ -7,13 +7,13 @@ package notes
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/LucaMaroglio/ScribIdea/internal/auth"
+	"github.com/LucaMaroglio/ScribIdea/internal/input"
 	"github.com/LucaMaroglio/ScribIdea/internal/store"
 )
 
@@ -21,6 +21,8 @@ const (
 	MaxTitleChars = 200
 	DefaultLimit  = 20
 	MaxLimit      = 100
+	// KeepRevisions è il numero di versioni precedenti conservate per nota.
+	KeepRevisions = 20
 
 	maxSearchTerms = 20
 	autoTitleWords = 8
@@ -29,20 +31,19 @@ const (
 
 // InputError è un errore dovuto alla richiesta: il testo si può mostrare al
 // client, a differenza degli errori interni.
-type InputError struct{ msg string }
-
-func (e *InputError) Error() string { return e.msg }
-
-func inputErr(format string, args ...any) error { return &InputError{fmt.Sprintf(format, args...)} }
+type InputError = input.Error
 
 type Service struct {
 	store      store.Store
 	maxContent int
+	maxNotes   int
 	now        func() time.Time
 }
 
-func New(s store.Store, maxContentBytes int) *Service {
-	return &Service{store: s, maxContent: maxContentBytes, now: store.Now}
+// New crea il servizio. maxNotes limita le note di ciascun utente, cestino
+// compreso; zero: nessun limite.
+func New(s store.Store, maxContentBytes, maxNotes int) *Service {
+	return &Service{store: s, maxContent: maxContentBytes, maxNotes: maxNotes, now: store.Now}
 }
 
 // Save crea una nota. Se il titolo manca, lo ricava dal testo.
@@ -66,6 +67,15 @@ func (s *Service) Save(ctx context.Context, p auth.Principal, title, content str
 		Source: p.Client, CreatedAt: now, UpdatedAt: now,
 	}
 	err := s.store.InTx(ctx, func(q store.Queries) error {
+		if s.maxNotes > 0 {
+			count, err := q.CountNotes(ctx, p.UserID)
+			if err != nil {
+				return err
+			}
+			if count >= s.maxNotes {
+				return input.Errorf("the limit of %d notes has been reached, trash included", s.maxNotes)
+			}
+		}
 		if err := q.CreateNote(ctx, n); err != nil {
 			return err
 		}
@@ -82,7 +92,7 @@ func (s *Service) Get(ctx context.Context, p auth.Principal, id string) (store.N
 	return n, notFound(err, id)
 }
 
-// Update modifica i campi non vuoti.
+// Update modifica i campi non vuoti e conserva la versione precedente.
 func (s *Service) Update(ctx context.Context, p auth.Principal, id, title, content string) (store.Note, error) {
 	if err := allow(p, auth.ScopeWrite); err != nil {
 		return store.Note{}, err
@@ -101,14 +111,28 @@ func (s *Service) Update(ctx context.Context, p auth.Principal, id, title, conte
 		patch.Content = &content
 	}
 	if patch.Title == nil && patch.Content == nil {
-		return store.Note{}, inputErr("nothing to update: provide content, title or both")
+		return store.Note{}, input.Errorf("nothing to update: provide content, title or both")
 	}
 	var n store.Note
 	err := s.store.InTx(ctx, func(q store.Queries) error {
+		old, err := q.GetNote(ctx, p.UserID, id)
+		if err != nil {
+			return err
+		}
+		if (patch.Title == nil || *patch.Title == old.Title) && (patch.Content == nil || *patch.Content == old.Content) {
+			n = old // nessuna modifica effettiva
+			return nil
+		}
+		rev := store.Revision{ID: store.NewID(), NoteID: id, Title: old.Title, Content: old.Content, WrittenAt: old.UpdatedAt}
+		if err := q.CreateRevision(ctx, rev); err != nil {
+			return err
+		}
+		if err := q.TrimRevisions(ctx, id, KeepRevisions); err != nil {
+			return err
+		}
 		if err := q.UpdateNote(ctx, p.UserID, id, patch, s.now()); err != nil {
 			return err
 		}
-		var err error
 		if n, err = q.GetNote(ctx, p.UserID, id); err != nil {
 			return err
 		}
@@ -131,6 +155,64 @@ func (s *Service) Delete(ctx context.Context, p auth.Principal, id string) error
 	return notFound(err, id)
 }
 
+// Revisions elenca le versioni precedenti, dalla più recente.
+func (s *Service) Revisions(ctx context.Context, p auth.Principal, id string) ([]store.Revision, error) {
+	if err := allow(p, auth.ScopeRead); err != nil {
+		return nil, err
+	}
+	return s.store.ListRevisions(ctx, p.UserID, id)
+}
+
+// Revert riporta la nota a una versione precedente. Quella attuale entra a sua
+// volta nello storico.
+func (s *Service) Revert(ctx context.Context, p auth.Principal, id, revisionID string) (store.Note, error) {
+	if err := allow(p, auth.ScopeWrite); err != nil {
+		return store.Note{}, err
+	}
+	r, err := s.store.GetRevision(ctx, p.UserID, id, revisionID)
+	if err != nil {
+		return store.Note{}, notFound(err, id)
+	}
+	return s.Update(ctx, p, id, r.Title, r.Content)
+}
+
+func (s *Service) Trash(ctx context.Context, p auth.Principal, limit, offset int) ([]store.NoteSummary, int, error) {
+	if err := allow(p, auth.ScopeRead); err != nil {
+		return nil, 0, err
+	}
+	list, total, err := s.store.ListTrash(ctx, p.UserID, limit, max(offset, 0))
+	return tidy(list), total, err
+}
+
+func (s *Service) Restore(ctx context.Context, p auth.Principal, id string) error {
+	return s.onTrash(ctx, p, "note.restore", id, func(q store.Queries) error { return q.RestoreNote(ctx, p.UserID, id) })
+}
+
+// Purge elimina per sempre una nota già nel cestino.
+func (s *Service) Purge(ctx context.Context, p auth.Principal, id string) error {
+	return s.onTrash(ctx, p, "note.purge", id, func(q store.Queries) error { return q.PurgeNote(ctx, p.UserID, id) })
+}
+
+func (s *Service) EmptyTrash(ctx context.Context, p auth.Principal) error {
+	return s.onTrash(ctx, p, "trash.empty", "", func(q store.Queries) error {
+		_, err := q.EmptyTrash(ctx, p.UserID)
+		return err
+	})
+}
+
+func (s *Service) onTrash(ctx context.Context, p auth.Principal, action, id string, fn func(store.Queries) error) error {
+	if err := allow(p, auth.ScopeWrite); err != nil {
+		return err
+	}
+	err := s.store.InTx(ctx, func(q store.Queries) error {
+		if err := fn(q); err != nil {
+			return err
+		}
+		return s.audit(ctx, q, p, action, id)
+	})
+	return notFound(err, id)
+}
+
 type ListOptions struct {
 	Limit, Offset int
 	// From e To sono date (AAAA-MM-GG, giorno intero nel fuso del server) o
@@ -147,7 +229,7 @@ func (s *Service) List(ctx context.Context, p auth.Principal, o ListOptions) ([]
 		return nil, 0, err
 	}
 	if o.Offset < 0 {
-		return nil, 0, inputErr("offset cannot be negative")
+		return nil, 0, input.Errorf("offset cannot be negative")
 	}
 	f := store.ListFilter{Limit: limit, Offset: o.Offset}
 	if f.From, err = parseBound("from", o.From, false); err != nil {
@@ -172,7 +254,7 @@ func (s *Service) Search(ctx context.Context, p auth.Principal, query string, li
 	}
 	terms := splitTerms(query)
 	if len(terms) == 0 {
-		return nil, inputErr("the query must contain at least one word")
+		return nil, input.Errorf("the query must contain at least one word")
 	}
 	sq := store.SearchQuery{Terms: terms, Limit: limit}
 	list, err := s.store.SearchNotes(ctx, p.UserID, sq)
@@ -185,28 +267,28 @@ func (s *Service) Search(ctx context.Context, p auth.Principal, query string, li
 
 func (s *Service) audit(ctx context.Context, q store.Queries, p auth.Principal, action, target string) error {
 	return q.AppendAudit(ctx, store.AuditEntry{
-		ID: store.NewID(), UserID: p.UserID, Action: action, TargetID: target, Client: p.Client, CreatedAt: s.now(),
+		ID: store.NewID(), UserID: p.UserID, ActorID: p.UserID, Action: action, TargetID: target, Client: p.Client, CreatedAt: s.now(),
 	})
 }
 
 func (s *Service) checkContent(content string) error {
 	switch {
 	case strings.TrimSpace(content) == "":
-		return inputErr("content cannot be empty")
+		return input.Errorf("content cannot be empty")
 	case len(content) > s.maxContent:
-		return inputErr("content is too long: %d bytes, the maximum is %d", len(content), s.maxContent)
+		return input.Errorf("content is too long: %d bytes, the maximum is %d", len(content), s.maxContent)
 	case !validText(content):
-		return inputErr("content contains invalid characters")
+		return input.Errorf("content contains invalid characters")
 	}
 	return nil
 }
 
 func checkTitle(title string) error {
 	if utf8.RuneCountInString(title) > MaxTitleChars {
-		return inputErr("title is too long: the maximum is %d characters", MaxTitleChars)
+		return input.Errorf("title is too long: the maximum is %d characters", MaxTitleChars)
 	}
 	if !validText(title) {
-		return inputErr("title contains invalid characters")
+		return input.Errorf("title contains invalid characters")
 	}
 	return nil
 }
@@ -217,7 +299,7 @@ func validText(s string) bool { return utf8.ValidString(s) && !strings.ContainsR
 func checkLimit(limit int) (int, error) {
 	switch {
 	case limit < 0:
-		return 0, inputErr("limit cannot be negative")
+		return 0, input.Errorf("limit cannot be negative")
 	case limit == 0:
 		return DefaultLimit, nil
 	}
@@ -229,14 +311,14 @@ func allow(p auth.Principal, scope string) error {
 		return nil
 	}
 	if scope == auth.ScopeWrite {
-		return inputErr("this token is read-only")
+		return input.Errorf("this token is read-only")
 	}
-	return inputErr("this token cannot read notes")
+	return input.Errorf("this token cannot read notes")
 }
 
 func notFound(err error, id string) error {
 	if errors.Is(err, store.ErrNotFound) {
-		return inputErr("note %q not found", id)
+		return input.Errorf("note %q not found", id)
 	}
 	return err
 }
@@ -255,7 +337,7 @@ func parseBound(name, value string, end bool) (*time.Time, error) {
 	}
 	t, err := time.Parse(time.RFC3339, value)
 	if err != nil {
-		return nil, inputErr("%s must be a date (YYYY-MM-DD) or an RFC 3339 timestamp", name)
+		return nil, input.Errorf("%s must be a date (YYYY-MM-DD) or an RFC 3339 timestamp", name)
 	}
 	if end {
 		t = t.Add(time.Millisecond)
