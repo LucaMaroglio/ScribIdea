@@ -1,0 +1,27 @@
+# Documenti interni (mai pubblicati)
+/docs_privati/
+
+# Build
+/bin/
+/dist/
+*.exe
+*.test
+coverage.out
+
+# Dati e configurazioni locali
+/data/
+/config.yaml
+*.db
+*.db-shm
+*.db-wal
+.env
+
+# IDE ed editor
+.vscode/
+.idea/
+*~
+*.swp
+
+# Sistema
+.DS_Store
+Thumbs.db
