@@ -1,5 +1,6 @@
 <p align="center">
-    <img src="icons/ScribIdea.png" height="200" width="200" alt="ScribIdea"/>
+    <img src="icons/ScribIdea-LogoLight.svg#gh-light-mode-only" height="220" width="238" alt="ScribIdea"/>
+    <img src="icons/ScribIdea-LogoDark.svg#gh-dark-mode-only" height="220" width="238" alt="ScribIdea"/>
 </p>
 
 <div align="center">

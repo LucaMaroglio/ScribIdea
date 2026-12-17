@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScribIdea — le tue note, a disposizione di ogni modello AI</title>
+<meta name="description" content="ScribIdea è un servizio libero, da installare sul proprio server, che archivia note testuali e le rende disponibili ai modelli AI tramite MCP. Un solo eseguibile, SQLite, PostgreSQL o MariaDB, più utenti, token e una console web.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#071a24" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://scribidea.com/it/">
+<link rel="alternate" hreflang="en" href="https://scribidea.com/">
+<link rel="alternate" hreflang="it" href="https://scribidea.com/it/">
+<link rel="alternate" hreflang="x-default" href="https://scribidea.com/">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ScribIdea — le tue note, a disposizione di ogni modello AI">
+<meta property="og:description" content="Un taccuino libero per i tuoi modelli AI, sul tuo server, tramite MCP. Annota una volta, ritrova da qualsiasi client.">
+<meta property="og:url" content="https://scribidea.com/it/">
+<meta property="og:image" content="https://scribidea.com/img/og-it.png">
+<meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script src="../js/main.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Vai al contenuto</a>
+
+<header class="site-header">
+  <nav class="container nav" aria-label="Principale">
+    <a class="brand" href="#top" aria-label="ScribIdea, inizio pagina">
+      <img src="../img/icon.svg" alt="" width="38" height="38">
+      <span class="wordmark"><span class="scrib">Scrib</span><span class="idea">Idea</span></span>
+    </a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+      <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#menu"/></svg>
+    </button>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#how">Come funziona</a></li>
+      <li><a href="#features">Funzioni</a></li>
+      <li><a href="#tools">Strumenti MCP</a></li>
+      <li><a href="#why">Perché ScribIdea</a></li>
+      <li><a href="#install">Installazione</a></li>
+      <li><a href="#faq">Domande</a></li>
+    </ul>
+    <div class="nav-actions">
+      <span class="lang-switch" aria-label="Lingua">
+        <a href="../" lang="en" hreflang="en" title="English">EN</a>
+        <span aria-current="true" lang="it">IT</span>
+      </span>
+      <a class="icon-link" href="https://github.com/LucaMaroglio/ScribIdea" aria-label="ScribIdea su GitHub">
+        <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#github"/></svg>
+      </a>
+      <a class="btn btn-primary btn-sm" href="#install">Installa</a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <div class="container hero-inner">
+      <a class="eyebrow" href="https://github.com/LucaMaroglio/ScribIdea">
+        <b>Sviluppo iniziale</b> Il servizio funziona; la prima versione è in arrivo
+        <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#arrow"/></svg>
+      </a>
+      <h1>Annota una volta,<br><span class="hl">ritrova da ogni modello AI</span></h1>
+      <p class="lead">ScribIdea è un taccuino libero per i tuoi modelli AI, da installare sul tuo server. Chiedi a un
+        modello di salvare una nota; in seguito, da qualsiasi client collegato, chiedigli di cercarla, leggerla,
+        modificarla o cancellarla. Usa il protocollo MCP.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#install">
+          <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#download"/></svg> Installa ScribIdea
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/LucaMaroglio/ScribIdea">
+          <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#github"/></svg> Codice sorgente
+        </a>
+      </div>
+      <p class="hero-meta">
+        <span><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#server"/></svg> Sul tuo server, un solo eseguibile</span>
+        <span><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#open"/></svg> Open source, GPL-3.0</span>
+        <span><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#globe"/></svg> Italiano e inglese</span>
+      </p>
+    </div>
+    <div class="hero-shot">
+      <span class="chip c1" aria-hidden="true"><svg class="icon"><use href="../img/icons.svg#plug"/></svg> MCP · Streamable HTTP</span>
+      <span class="chip c2" aria-hidden="true"><svg class="icon"><use href="../img/icons.svg#key"/></svg> Un token per client</span>
+      <span class="chip c3" aria-hidden="true"><svg class="icon"><use href="../img/icons.svg#db"/></svg> SQLite incorporato</span>
+      <span class="chip c4" aria-hidden="true"><svg class="icon"><use href="../img/icons.svg#history"/></svg> Ultime 20 versioni</span>
+      <div class="window">
+        <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Il tuo client AI + ScribIdea</span></div>
+        <div class="chat" role="img" aria-label="Conversazione di esempio: l'utente chiede al modello di salvare una nota e, una settimana dopo, da un altro client, gli chiede di ritrovarla">
+          <p class="msg user">Annota: nel corso Linux aggiungere un modulo sui timer di systemd prima di quello su cron.</p>
+          <p class="call"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#plug"/></svg><code>save_note</code> <span class="ok">Salvata “Corso Linux: timer di systemd”</span></p>
+          <p class="msg ai">Fatto: la nota è in ScribIdea, quindi la ritrovi da qualsiasi client.</p>
+          <p class="later">Una settimana dopo, da un altro client</p>
+          <p class="msg user">Cosa avevo scritto sul corso Linux?</p>
+          <p class="call"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#search"/></svg><code>search_notes</code> <span class="ok">query: “corso linux” · 2 note</span></p>
+          <p class="msg ai">Hai due note. La più recente dice: <q>aggiungere un modulo sui timer di systemd prima di quello su cron</q>.
+            L'altra elenca gli esercizi su utenti e permessi.</p>
+        </div>
+      </div>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="wave-fill"><stop offset="0" stop-color="#02e6cd"/><stop offset=".35" stop-color="#770cac"/><stop offset=".65" stop-color="#b00f98"/><stop offset="1" stop-color="#f80480"/></linearGradient></defs>
+      <path class="w1" d="M0 34c180-30 360-30 540 0s360 30 540 0 270-26 360-10v46H0z"/>
+      <path class="w2" d="M0 46c180-26 360-26 540 0s360 26 540 0 270-22 360-8v32H0z"/>
+    </svg>
+  </section>
+
+  <!-- Protocollo e database -->
+  <section class="engines" aria-labelledby="engines-title">
+    <div class="container">
+      <h2 id="engines-title">Un protocollo standard, il database che preferisci</h2>
+      <ul class="engine-list">
+        <li class="engine"><span class="badge b-mcp"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#plug"/></svg></span><span><strong>MCP</strong><small>Streamable HTTP e token</small></span></li>
+        <li class="engine"><span class="badge b-sqlite"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#file"/></svg></span><span><strong>SQLite</strong><small>incorporato, niente da installare</small></span></li>
+        <li class="engine"><span class="badge b-postgres"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#db"/></svg></span><span><strong>PostgreSQL</strong><small>provato con la 17</small></span></li>
+        <li class="engine"><span class="badge b-mariadb"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#db"/></svg></span><span><strong>MariaDB</strong><small>provato con 10.11, 11.4 e 11.8</small></span></li>
+      </ul>
+      <p class="engine-extra"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#sync"/></svg>
+        Parti con SQLite e passa a PostgreSQL o MariaDB quando vuoi: esportazione e importazione conservano utenti, token, note e registro.</p>
+    </div>
+  </section>
+
+  <!-- Come funziona -->
+  <section class="section-alt" id="how" aria-labelledby="how-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Come funziona</span>
+        <h2 id="how-title">Tre passi dall'installazione alla prima nota</h2>
+        <p>ScribIdea funziona sul tuo computer o sul tuo server. I client AI si collegano, ognuno con il proprio token.</p>
+      </div>
+      <div class="steps-3">
+        <div class="how reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#server"/></svg>
+          <h3>Installa il servizio</h3>
+          <p>Un pacchetto per Debian e Ubuntu con il servizio systemd, due file Compose oppure un solo eseguibile compilato dai sorgenti.</p></div>
+        <div class="how reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#key"/></svg>
+          <h3>Crea un token</h3>
+          <p>Dalla console web o dal terminale, uno per ogni client: in sola lettura se vuoi, con una scadenza se serve.</p></div>
+        <div class="how reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chat"/></svg>
+          <h3>Collega il client</h3>
+          <p>Indica al client l'indirizzo del servizio e il token. Da quel momento basta chiedere al modello di salvare o cercare una nota.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Funzionalità principali -->
+  <section id="features" aria-labelledby="features-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Funzioni</span>
+        <h2 id="features-title">Un taccuino per i modelli, una console per te</h2>
+        <p>I modelli leggono e scrivono tramite MCP. Tu e i tuoi utenti gestite tutto il resto da una console web,
+          in italiano o in inglese, con tema chiaro o scuro.</p>
+      </div>
+
+      <article class="feature reveal">
+        <div class="feature-media">
+          <div class="console" role="img" aria-label="Console web, pagina Note: casella di ricerca ed elenco di due note, la prima evidenziata">
+            <div class="console-bar"><b><img src="../img/icon.svg" alt="">ScribIdea</b>
+              <nav><span aria-current="page">Note</span><span>Cestino</span><span>Token</span><span>Account</span></nav><span class="who">anna</span></div>
+            <div class="console-rule"></div>
+            <div class="console-body">
+              <div class="head"><h4>Note</h4><span class="fake-btn">Nuova nota</span></div>
+              <div class="search"><span>corso linux</span><span class="fake-btn second">Cerca</span></div>
+              <p class="muted">Risultati per “corso linux”: 2 · Mostra tutte</p>
+              <ul>
+                <li><strong>Corso Linux: timer di systemd</strong><span>Nel <mark>corso Linux</mark> aggiungere un modulo sui timer di systemd prima di quello su cron.</span><time>17/12/2026 10:42</time></li>
+                <li><strong>Esercizi per il corso Linux</strong><span>Utenti, gruppi e permessi: tre esercizi con chmod e chown, poi sudo.</span><time>12/12/2026 18:05</time></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div>
+          <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#note"/></svg></span>
+          <h3>Le tue note, anche senza modello</h3>
+          <p>Quello che i modelli salvano è anche nella console web, dove puoi scrivere, modificare e cercare le note da solo.</p>
+          <ul class="checks">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> ricerca nel testo che ignora maiuscole e accenti</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> note di solo testo, fino a 100 KB ciascuna in modo predefinito</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> ogni nota ricorda da quale client è stata creata</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> interfaccia in italiano o inglese, secondo la lingua del browser</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature reverse reveal">
+        <div class="feature-media">
+          <div class="console" role="img" aria-label="Console web, pagina Versioni precedenti: tre versioni di una nota, la più recente aperta con il pulsante Ripristina">
+            <div class="console-bar"><b><img src="../img/icon.svg" alt="">ScribIdea</b>
+              <nav><span aria-current="page">Note</span><span>Cestino</span><span>Token</span><span>Account</span></nav><span class="who">anna</span></div>
+            <div class="console-rule"></div>
+            <div class="console-body">
+              <p class="muted">← Torna alla nota</p>
+              <h4>Versioni precedenti</h4>
+              <p class="muted">Corso Linux: timer di systemd · Si conservano le ultime 20 versioni.</p>
+              <div class="ver open"><strong>17/12/2026 10:40 · Corso Linux</strong>
+                <div class="text">Aggiungere un modulo sui timer di systemd<span class="add"> prima di quello su cron</span>.</div>
+                <span class="fake-btn">Ripristina questa versione</span></div>
+              <div class="ver">16/12/2026 21:15 · Corso Linux</div>
+              <div class="ver">16/12/2026 21:02 · Corso Linux</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#history"/></svg></span>
+          <h3>Niente va perso per errore</h3>
+          <p>Un modello può fraintendere una richiesta. ScribIdea conserva le versioni precedenti di ogni nota e sposta nel
+            cestino quelle cancellate: ogni modifica si può annullare.</p>
+          <ul class="checks">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> le ultime 20 versioni di ogni nota, ripristinabili con un clic</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> cestino per le note cancellate</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> registro di ogni modifica a note, utenti e token</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> backup con il servizio in funzione, esportazione e importazione</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature reveal">
+        <div class="feature-media">
+          <div class="console" role="img" aria-label="Console web, pagina Token: un nuovo token mostrato una sola volta e una tabella con tre token, uno in sola lettura">
+            <div class="console-bar"><b><img src="../img/icon.svg" alt="">ScribIdea</b>
+              <nav><span>Note</span><span>Cestino</span><span aria-current="page">Token</span><span>Account</span></nav><span class="who">anna</span></div>
+            <div class="console-rule"></div>
+            <div class="console-body">
+              <h4>Token</h4>
+              <div class="secret"><p><strong>Token per portatile</strong> · Copialo adesso: non si potrà più vedere.</p>
+                <code>scribidea_••••••••••••••••••••••••••••••••••••</code></div>
+              <div class="scroll"><table>
+                <tr><th>Client</th><th>Stato</th><th>Accesso</th><th>Scadenza</th><th>Ultimo uso</th></tr>
+                <tr><td>portatile</td><td>Attivo</td><td>Lettura e scrittura</td><td>mai</td><td>mai</td></tr>
+                <tr><td>claude-code</td><td>Attivo</td><td>Lettura e scrittura</td><td>mai</td><td>17/12/2026 10:42</td></tr>
+                <tr><td>telefono</td><td>Attivo</td><td><span class="badge">Sola lettura</span></td><td>16/03/2027 09:00</td><td>15/12/2026 08:30</td></tr>
+              </table></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#key"/></svg></span>
+          <h3>Un token per ogni client</h3>
+          <p>Ogni client ha il proprio token, così puoi revocarne uno senza interrompere gli altri. L'utente si ricava
+            sempre dal token: un client non vede mai le note di qualcun altro.</p>
+          <ul class="checks">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> token in sola lettura, che vedono solo gli strumenti di lettura</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> scadenza facoltativa, revoca con effetto immediato</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> di ogni token si conserva solo l'hash</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> un limite di richieste al minuto per ogni token</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature reverse reveal">
+        <div class="feature-media">
+          <div class="console" role="img" aria-label="Console web, verifica in due passaggi: codice QR da inquadrare con un'app di autenticazione, campo per il codice di 6 cifre e codici di recupero">
+            <div class="console-bar"><b><img src="../img/icon.svg" alt="">ScribIdea</b>
+              <nav><span>Note</span><span>Cestino</span><span>Token</span><span aria-current="page">Account</span></nav><span class="who">anna</span></div>
+            <div class="console-rule"></div>
+            <div class="console-body">
+              <h4>Verifica in due passaggi</h4>
+              <div class="totp"><img class="qr" src="../img/qr-demo.svg" alt="" width="96" height="96">
+                <div><p class="on">Inquadra questo codice con un'app di autenticazione, per esempio Google Authenticator, Aegis o 2FAS.</p>
+                  <span class="muted">Codice mostrato dall'app</span><span class="field">482913</span></div></div>
+              <p class="muted">Codici di recupero: ognuno sostituisce l'app una sola volta.</p>
+              <div class="codes"><span>k7qm-2xdp-9fra</span><span>w3ne-h8tc-5jvb</span><span>pz4a-6mwy-q2ke</span><span>c9ds-t7rn-x3hf</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#users"/></svg></span>
+          <h3>Più utenti, ognuno con le proprie note</h3>
+          <p>Gli utenti possono registrarsi da soli o attendere l'approvazione di un amministratore. Ognuno gestisce le
+            proprie note, i token, la password e la verifica in due passaggi.</p>
+          <ul class="checks">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> verifica in due passaggi facoltativa, con qualsiasi app di autenticazione</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> gli amministratori possono bloccare, cancellare e ripristinare utenti</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> possono leggere le note degli altri, mai modificarle</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> ogni accesso di questo tipo è registrato e mostrato al proprietario</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Strumenti MCP -->
+  <section class="section-alt" id="tools" aria-labelledby="tools-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Strumenti MCP</span>
+        <h2 id="tools-title">Sei strumenti che il modello sa già usare</h2>
+        <p>Il modello sceglie da solo lo strumento, in base a quello che chiedi con parole tue.</p>
+      </div>
+      <div class="grid-3">
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#note"/></svg>
+          <h3>save_note</h3><p>Crea una nota. Senza titolo, usa le prime parole del testo.</p></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#search"/></svg>
+          <h3>search_notes</h3><p>Trova le note con tutte le parole o, se non ce ne sono, con almeno una, e ne restituisce titoli ed estratti.</p>
+          <span class="ro">anche con token in sola lettura</span></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#list"/></svg>
+          <h3>list_notes</h3><p>Elenca le note dalla più recente, anche fra due date.</p>
+          <span class="ro">anche con token in sola lettura</span></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#file"/></svg>
+          <h3>get_note</h3><p>Restituisce il testo completo di una nota.</p>
+          <span class="ro">anche con token in sola lettura</span></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#history"/></svg>
+          <h3>update_note</h3><p>Sostituisce il testo o il titolo. La versione precedente resta disponibile nella console web.</p></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#trash"/></svg>
+          <h3>delete_note</h3><p>Sposta la nota nel cestino, da cui si può ripristinare.</p></div>
+      </div>
+      <p class="tools-note reveal">L'indirizzo è <code>/mcp</code>, con il trasporto Streamable HTTP e il token
+        nell'intestazione <code>Authorization</code>. Può collegarsi qualsiasi client MCP che li supporti.</p>
+    </div>
+  </section>
+
+  <!-- Perché ScribIdea -->
+  <section class="why" id="why" aria-labelledby="why-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Perché ScribIdea</span>
+        <h2 id="why-title">Una memoria sola, condivisa da tutti i tuoi modelli</h2>
+        <p>Le tue note restano con te, qualunque modello o client usi oggi.</p>
+      </div>
+      <div class="why-quote reveal">
+        <p>Ogni client AI tiene la propria cronologia, e quello che dici a un modello resta lì. ScribIdea dà ai tuoi modelli
+          <strong>un taccuino in comune</strong>: un'idea salvata dal terminale si ritrova dall'app sul desktop, oggi o fra
+          un anno, e cambiare modello non significa ricominciare da capo.</p>
+        <p>Le note stanno <strong>su un server che scegli tu</strong>, in un database che controlli, e puoi leggerle anche
+          senza alcun modello: ScribIdea è un posto per le tue note, non un servizio che le custodisce al posto tuo.</p>
+      </div>
+      <div class="why-grid">
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#home"/></svg>
+          <h3>Sul tuo server</h3>
+          <p>Sul tuo computer, su un server di casa o su un VPS. I dati non lasciano le macchine che scegli.</p></div>
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#package"/></svg>
+          <h3>Semplice da gestire</h3>
+          <p>Un solo eseguibile scritto in Go, con SQLite incorporato. Niente altro da installare, niente da compilare sul server.</p></div>
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#open"/></svg>
+          <h3>Libero e open source</h3>
+          <p>Rilasciato con licenza GPL-3.0. Nessun account presso di noi, nessun abbonamento, nessuna chiave di licenza: il codice è su GitHub.</p></div>
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#plug"/></svg>
+          <h3>Non legato a un modello</h3>
+          <p>MCP è un protocollo aperto: le stesse note servono a ogni client che lo supporta, oggi e domani.</p></div>
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#shield"/></svg>
+          <h3>Prudente in partenza</h3>
+          <p>Ascolta su <code>127.0.0.1</code>, controlla host e origine di ogni richiesta, non scrive mai token o note nel log.</p></div>
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#eye"/></svg>
+          <h3>Trasparente</h3>
+          <p>Ogni modifica è registrata, e nella pagina del proprio account ogni utente vede chi ha letto le sue note e quando.</p></div>
+      </div>
+      <p class="scope reveal"><b>Escluso di proposito:</b> HTTPS dentro il servizio (si usa un reverse proxy come Caddy),
+        cifratura delle note sul disco, allegati e immagini: le note sono testo.</p>
+    </div>
+  </section>
+
+  <!-- Installazione -->
+  <section class="section-alt" id="install" aria-labelledby="install-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Installazione</span>
+        <h2 id="install-title">Metti in funzione ScribIdea</h2>
+        <p>Scegli il modo più adatto al tuo server. Bastano pochi minuti.</p>
+      </div>
+      <p class="status-note reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#spark"/></svg>
+        <span>Non esiste ancora una versione pubblicata: il pacchetto e i container si costruiscono dal codice sorgente,
+          con <a href="https://go.dev/dl/">Go</a> 1.26 o successivo.</span></p>
+      <div class="download-grid">
+        <div class="card reveal" id="install-deb">
+          <h3><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#package"/></svg> Debian e Ubuntu</h3>
+          <p>Un pacchetto con il servizio systemd, per amd64 e arm64. Usa SQLite; i commenti in
+            <code>/etc/scribidea/config.yaml</code> spiegano come cambiare database.</p>
+          <ol class="steps">
+            <li><span>Costruisci il pacchetto:</span>
+              <div class="cmd"><pre>git clone https://github.com/LucaMaroglio/ScribIdea.git &amp;&amp; cd ScribIdea &amp;&amp; make deb</pre>
+                <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div></li>
+            <li><span>Installa il file per la tua architettura:</span>
+              <div class="cmd"><pre>sudo apt install ./dist/scribidea_*_amd64.deb</pre>
+                <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div></li>
+            <li><span>Crea il primo amministratore e scegli la password:</span>
+              <div class="cmd"><pre>sudo -u scribidea scribidea user add anna --admin</pre>
+                <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div>
+              <div class="cmd"><pre>sudo -u scribidea scribidea user password anna</pre>
+                <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div></li>
+          </ol>
+          <p class="note">La console web è poi su <code>http://127.0.0.1:8081</code>, su quella macchina. Rimuovere il pacchetto non cancella le note.</p>
+        </div>
+        <div class="card reveal" id="install-compose">
+          <h3><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#db"/></svg> Docker o Podman Compose</h3>
+          <p>Due file Compose in <code>packaging/compose</code>: ScribIdea con PostgreSQL 17 o con MariaDB 11.4.</p>
+          <ol class="steps">
+            <li><span>Copia <code>.env.example</code> in <code>.env</code> e imposta la password del database.</span></li>
+            <li><span>Costruisci e avvia i container, da quella cartella:</span>
+              <div class="cmd"><pre>docker compose up -d --build</pre>
+                <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div></li>
+            <li><span>Crea il primo amministratore:</span>
+              <div class="cmd"><pre>docker compose exec scribidea /usr/bin/scribidea user add anna --admin</pre>
+                <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div>
+              <div class="cmd"><pre>docker compose exec scribidea /usr/bin/scribidea user password anna</pre>
+                <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div></li>
+          </ol>
+          <p class="note">Per MariaDB aggiungi <code>-f compose.mariadb.yaml</code> dopo <code>docker compose</code>.</p>
+        </div>
+        <div class="card reveal" id="install-connect">
+          <h3><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chat"/></svg> Collega un client</h3>
+          <p>Accedi alla console web e crea un token nella pagina <em>Token</em>: viene mostrato una sola volta.
+            Poi indica al client l'indirizzo e il token. Con Claude Code:</p>
+          <div class="cmd"><pre>claude mcp add --transport http --scope user scribidea http://127.0.0.1:8080/mcp --header "Authorization: Bearer &lt;token&gt;"</pre>
+            <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div>
+          <p class="note">Gli altri client MCP richiedono lo stesso indirizzo e la stessa intestazione <code>Authorization</code>.</p>
+        </div>
+        <div class="card reveal" id="install-proxy">
+          <h3><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#lock"/></svg> Raggiungilo da internet</h3>
+          <p>Il servizio ascolta su <code>127.0.0.1</code>. Per usarlo da altre macchine, mettigli davanti un reverse proxy
+            con HTTPS, per esempio Caddy, oppure usa una VPN.</p>
+          <div class="cmd file"><pre>mcp.example.com {
+	reverse_proxy 127.0.0.1:8080
+}
+console.example.com {
+	reverse_proxy 127.0.0.1:8081
+}</pre></div>
+          <p class="note">Poi aggiungi i due nomi a <code>server.allowed_hosts</code> e imposta <code>server.behind_proxy: true</code>.</p>
+        </div>
+        <div class="card wide reveal" id="install-source">
+          <h3><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#terminal"/></svg> Compila dai sorgenti</h3>
+          <p>Serve solo Go 1.26 o successivo. Il risultato è un solo eseguibile per Linux o macOS, senza altre dipendenze.</p>
+          <div class="cmd"><pre>git clone https://github.com/LucaMaroglio/ScribIdea.git &amp;&amp; cd ScribIdea &amp;&amp; make build</pre>
+            <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div>
+          <div class="cmd"><pre>cp config.example.yaml config.yaml &amp;&amp; ./bin/scribidea user add anna --admin &amp;&amp; ./bin/scribidea user password anna</pre>
+            <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div>
+          <div class="cmd"><pre>./bin/scribidea serve</pre>
+            <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div>
+          <ul class="mini-list">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#file"/></svg>
+              <a href="https://github.com/LucaMaroglio/ScribIdea/blob/main/docs/it/riferimento.md">Riferimento: comandi, configurazione, database e strumenti</a></li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#lock"/></svg>
+              <a href="https://github.com/LucaMaroglio/ScribIdea/blob/main/docs/it/riferimento.md#reverse-proxy">Reverse proxy con HTTPS</a></li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#github"/></svg>
+              <a href="https://github.com/LucaMaroglio/ScribIdea">Codice sorgente su GitHub</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Domande frequenti -->
+  <section id="faq" aria-labelledby="faq-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Domande</span>
+        <h2 id="faq-title">Domande frequenti</h2>
+      </div>
+      <div class="faq">
+        <details class="reveal">
+          <summary>ScribIdea è davvero gratuito? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Sì. ScribIdea è software libero, rilasciato con licenza GNU GPL 3.0: puoi usarlo, studiarlo,
+            modificarlo e condividerlo. Non ci sono edizioni a pagamento né account da creare presso di noi.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Quali client AI possono usarlo? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Qualsiasi client MCP che si colleghi a server remoti con Streamable HTTP e possa inviare
+            l'intestazione <code>Authorization</code> con il token. È stato provato con Claude Code.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Dove sono conservate le note? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Nel database del server su cui installi ScribIdea: un file SQLite, oppure PostgreSQL o MariaDB.
+            Le note non sono cifrate: proteggi il disco e i backup. A noi non arriva nulla.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Si può raggiungere da internet? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Sì, attraverso un reverse proxy con HTTPS, come Caddy, oppure con una VPN. Il servizio ascolta
+            solo su <code>127.0.0.1</code> e accetta solo i nomi indicati nella configurazione.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Un amministratore può leggere le mie note? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Gli amministratori possono leggere le note degli altri utenti, ma non modificarle. Ogni accesso
+            è scritto nel registro e lo vedi nella tua pagina <em>Account</em>.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>E se perdo il telefono con l'app di autenticazione? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Usa uno dei 10 codici di recupero mostrati quando hai attivato la verifica in due passaggi.
+            Senza codici, un altro amministratore può disattivarla dalla tua pagina utente, oppure chi gestisce il server può
+            farlo dal terminale con <code>scribidea user totp-off</code>. I token dei client MCP non cambiano.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Posso cambiare database in seguito? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Sì. Fermi il servizio, esegui <code>scribidea export</code>, imposti il nuovo database nella
+            configurazione ed esegui <code>scribidea import</code>. Utenti, password, token, note, versioni e registro si conservano.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Come segnalo un errore o do una mano? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Apri una segnalazione su <a href="https://github.com/LucaMaroglio/ScribIdea/issues">GitHub</a>.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Invito finale -->
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="container reveal">
+      <img src="../img/logo-dark.svg" alt="ScribIdea" width="240" height="222">
+      <h2 id="cta-title">Dai alle tue idee un posto dove restare</h2>
+      <p>Installa ScribIdea, crea un token e chiedi al tuo modello di salvare la prima nota.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#install">
+          <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#download"/></svg> Installa ScribIdea
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/LucaMaroglio/ScribIdea">
+          <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#github"/></svg> Una stella su GitHub
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-about">
+        <a class="brand" href="#top">
+          <img src="../img/icon.svg" alt="" width="38" height="38">
+          <span class="wordmark"><span class="scrib">Scrib</span><span class="idea">Idea</span></span>
+        </a>
+        <p>Un servizio libero, da installare sul proprio server, che archivia note testuali e le rende disponibili ai modelli AI tramite MCP.</p>
+        <p><a href="https://scribidea.com/it/">scribidea.com</a></p>
+      </div>
+      <div>
+        <h3>Prodotto</h3>
+        <ul>
+          <li><a href="#how">Come funziona</a></li>
+          <li><a href="#features">Funzioni</a></li>
+          <li><a href="#tools">Strumenti MCP</a></li>
+          <li><a href="#install">Installazione</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Progetto</h3>
+        <ul>
+          <li><a href="https://github.com/LucaMaroglio/ScribIdea">Codice sorgente</a></li>
+          <li><a href="https://github.com/LucaMaroglio/ScribIdea/blob/main/docs/it/riferimento.md">Riferimento</a></li>
+          <li><a href="https://github.com/LucaMaroglio/ScribIdea/issues">Segnala un errore</a></li>
+          <li><a href="https://github.com/LucaMaroglio/ScribIdea/blob/main/LICENSE">Licenza (GPL-3.0)</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Lingua</h3>
+        <ul>
+          <li><a href="../" lang="en" hreflang="en">English</a></li>
+          <li><a href="./" aria-current="page" lang="it">Italiano</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Luca Maroglio · ScribIdea è software libero (GPL-3.0-only)</span>
+      <span>Claude è un marchio di Anthropic. ScribIdea non è affiliato ad Anthropic.</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
