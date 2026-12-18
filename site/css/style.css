@@ -303,7 +303,10 @@ section { padding: 96px 0; }
 }
 .console-bar { display: flex; align-items: center; gap: 14px; padding: 9px 14px; background: #0b3142; color: #e4eef1; font-size: .82rem; }
 .console-bar::after { content: none; }
-.console-bar b { display: flex; align-items: center; gap: 6px; font-weight: 650; font-size: .92rem; }
+.console-bar b { display: flex; align-items: center; gap: 6px; }
+.console .wordmark { line-height: 1.2; white-space: nowrap; }
+.console .wordmark .scrib { font-size: .9rem; color: #fff; }
+.console .wordmark .idea { font-size: 1.15rem; }
 .console-bar b img { width: 22px; height: 22px; }
 .console-bar nav { display: flex; gap: 12px; flex-wrap: wrap; }
 .console-bar nav span[aria-current] { border-bottom: 2px solid var(--pink); font-weight: 600; }
@@ -318,13 +321,15 @@ section { padding: 96px 0; }
 .console .search { display: flex; gap: 8px; margin: 4px 0 8px; }
 .console .search span:first-child { flex: 1; padding: .3em .6em; border: 1px solid var(--muted); border-radius: .4rem; background: var(--surface); color: var(--text); }
 .console .muted { color: var(--muted); font-size: .82rem; margin: 0 0 8px; }
-.console ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
-.console li { padding: .55em .8em; background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; }
+.console ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.console li { position: relative; padding: .55em .8em; background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; }
 .console li:first-child { border-color: var(--pop); }
 .console li:first-child strong { color: var(--pop); }
 .console li strong, .console li span, .console li time { display: block; }
 .console li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .console li time { color: var(--muted); font-size: .8rem; }
+.console .tools { position: absolute; right: .8em; bottom: .6em; display: flex; gap: 12px; color: var(--muted); }
+.console .tools .icon { width: 16px; height: 16px; }
 .console mark { background: var(--pop-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
 .console .ver { padding: .55em .8em; margin-bottom: 7px; background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; }
 .console .ver.open .text { margin: 6px 0 8px; padding: .5em .7em; border: 1px solid var(--border); border-radius: .4rem; background: var(--bg); white-space: pre-wrap; }
