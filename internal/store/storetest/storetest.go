@@ -301,7 +301,10 @@ func testUserAdmin(t *testing.T, s store.Store) {
 	check(t, s.ApproveUser(ctx, u.ID, base))
 	wantErr(t, s.ApproveUser(ctx, u.ID, base), store.ErrNotFound) // non più in attesa
 	check(t, s.SetUserPassword(ctx, u.ID, "hash"))
+	check(t, s.SetUserRole(ctx, u.ID, store.RoleAdmin))
+	wantErr(t, s.SetUserRole(ctx, store.NewID(), store.RoleAdmin), store.ErrNotFound)
 	check(t, s.SetUserDeleted(ctx, u.ID, &base))
+	u.Role = store.RoleAdmin
 	u.Status, u.ApprovedAt, u.PasswordHash, u.DeletedAt = store.StatusActive, &base, "hash", &base
 	list, err := s.ListUsers(ctx)
 	check(t, err)

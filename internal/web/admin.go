@@ -152,6 +152,8 @@ func (s *server) userAction(r *request) error {
 		err = s.auth.SetDeleted(ctx, by, id, false)
 	case "purge":
 		err, back = s.auth.Purge(ctx, by, id, r.FormValue("confirm")), "/admin/users"
+	case "role":
+		err = s.auth.SetRole(ctx, by, id, store.Role(r.FormValue("role")))
 	case "totp":
 		err = s.auth.ResetTOTP(ctx, by, id)
 	case "password":

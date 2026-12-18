@@ -150,6 +150,7 @@ type Queries interface {
 	UserByUsername(ctx context.Context, username string) (User, error)
 	ListUsers(ctx context.Context) ([]UserInfo, error)
 	SetUserStatus(ctx context.Context, id string, status Status) error
+	SetUserRole(ctx context.Context, id string, role Role) error
 	// ApproveUser attiva un utente in attesa.
 	ApproveUser(ctx context.Context, id string, at time.Time) error
 	SetUserDeleted(ctx context.Context, id string, at *time.Time) error

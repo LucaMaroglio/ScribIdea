@@ -112,9 +112,12 @@ also have these pages:
 
 - **Status**: version, number of users and notes, latest MCP calls, registration
   mode and backups;
-- **Users**: create, approve, block, delete and restore users, reset passwords,
-  turn off two-step verification, revoke tokens and read notes;
+- **Users**: create, approve, block, delete and restore users, change their role,
+  reset passwords, turn off two-step verification, revoke tokens and read notes;
 - **Log**: all recorded operations.
+
+The role is changed from the page of the user and takes effect at once.
+Administrators cannot change their own role, so at least one always remains.
 
 Blocking a user immediately stops their web sessions and tokens. Deleting a user
 can be undone, until the user is deleted forever together with their notes.

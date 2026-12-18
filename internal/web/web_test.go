@@ -293,9 +293,61 @@ func TestAdminCannotLockThemselvesOut(t *testing.T) {
 	f := setup(t)
 	u := f.user("capo", true)
 	b := f.signIn("capo")
-	for _, action := range []string{"block", "delete", "purge", "password"} {
-		code, body := b.post("/admin/users/"+u.ID+"/"+action, "confirm", "capo")
+	for _, action := range []string{"block", "delete", "purge", "password", "role"} {
+		code, body := b.post("/admin/users/"+u.ID+"/"+action, "confirm", "capo", "role", "user")
 		want(t, action, code, body, 400, "your own account")
+	}
+}
+
+func TestChangeRole(t *testing.T) {
+	f := setup(t)
+	f.user("capo", true)
+	u := f.user("bruno", false)
+	boss, b := f.signIn("capo"), f.signIn("bruno")
+	page := "/admin/users/" + u.ID
+
+	if code, _ := b.post(page+"/role", "role", "admin"); code != 403 {
+		t.Fatalf("un utente può assegnarsi il ruolo: %d", code)
+	}
+	code, body := boss.get(page)
+	want(t, "pagina", code, body, 200, "Change role")
+	code, body = boss.post(page+"/role", "role", "altro")
+	want(t, "ruolo sconosciuto", code, body, 400, "unknown role")
+	code, body = boss.post(page+"/role", "role", "user")
+	want(t, "stesso ruolo", code, body, 400, "already has this role")
+
+	// Vale subito, senza un nuovo accesso.
+	code, body = boss.post(page+"/role", "role", "admin")
+	want(t, "promozione", code, body, 200, "Done.")
+	code, body = b.get("/admin/users")
+	want(t, "pagina da amministratore", code, body, 200, "capo")
+	code, body = boss.post(page+"/role", "role", "user")
+	want(t, "rimozione", code, body, 200, "Done.")
+	if code, _ := b.get("/admin/users"); code != 403 {
+		t.Fatalf("il ruolo tolto vale ancora: %d", code)
+	}
+	code, body = boss.get("/admin/audit")
+	want(t, "registro", code, body, 200, "Administrator role assigned")
+	want(t, "registro", code, body, 200, "Administrator role removed")
+
+	boss.post(page + "/delete")
+	if code, _ := boss.post(page+"/role", "role", "admin"); code != 400 {
+		t.Fatalf("ruolo cambiato a un utente eliminato: %d", code)
+	}
+}
+
+// Richieste già autorizzate, ma eseguite una dopo l'altra: la seconda non deve
+// lasciare il servizio senza amministratori.
+func TestLastAdminRemains(t *testing.T) {
+	f := setup(t)
+	a, b := f.user("capo", true), f.user("vice", true)
+	by := func(u store.User) auth.Actor { return auth.Actor{ID: u.ID, Client: auth.ClientWeb} }
+	check(t, f.auth.SetRole(t.Context(), by(a), b.ID, store.RoleUser))
+	if err := f.auth.SetRole(t.Context(), by(b), a.ID, store.RoleUser); err == nil {
+		t.Fatal("un ex amministratore toglie il ruolo all'ultimo rimasto")
+	}
+	if err := f.auth.SetBlocked(t.Context(), by(b), a.ID, true); err == nil {
+		t.Fatal("un ex amministratore blocca l'ultimo rimasto")
 	}
 }
 

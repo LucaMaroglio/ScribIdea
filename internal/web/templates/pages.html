@@ -300,7 +300,13 @@
 <form method="post" action="{{$base}}/password"><button class="second">{{.T "Reset password"}}</button></form>
 {{if $u.TOTP}}<form method="post" action="{{$base}}/totp"><button class="second">{{.T "Turn off two-step verification"}}</button></form>{{end}}
 <form method="post" action="{{$base}}/delete"><button class="second">{{.T "Delete user"}}</button></form>{{end}}
-</div>{{end}}
+</div>
+{{if and (not $u.DeletedAt) (ne $u.Status "pending")}}<h2>{{.T "Role"}}</h2>
+<form class="card" method="post" action="{{$base}}/role">
+<label class="check"><input type="radio" name="role" value="user"{{if eq $u.Role "user"}} checked{{end}}>{{.T "User: manages only their own notes and tokens"}}</label>
+<label class="check"><input type="radio" name="role" value="admin"{{if eq $u.Role "admin"}} checked{{end}}>{{.T "Administrator: also manages users and settings, and can read everyone's notes"}}</label>
+<button>{{.T "Change role"}}</button>
+</form>{{end}}{{end}}
 <h2>{{.T "Tokens"}}</h2>
 {{if .Data.Tokens}}<div class="scroll"><table>
 <tr><th>{{.T "Client"}}</th><th>{{.T "Status"}}</th><th>{{.T "Access"}}</th><th>{{.T "Last used"}}</th><th></th></tr>

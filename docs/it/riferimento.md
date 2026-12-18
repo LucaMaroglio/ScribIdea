@@ -112,9 +112,12 @@ verifica in due passaggi. Gli amministratori hanno anche queste pagine:
 - **Stato**: versione, numero di utenti e note, ultime chiamate MCP, modalità di
   registrazione e backup;
 - **Utenti**: creare, approvare, bloccare, eliminare e ripristinare utenti,
-  reimpostare password, disattivare la verifica in due passaggi, revocare token e
-  leggere le note;
+  cambiarne il ruolo, reimpostare password, disattivare la verifica in due
+  passaggi, revocare token e leggere le note;
 - **Registro**: tutte le operazioni registrate.
+
+Il ruolo si cambia dalla pagina dell'utente e ha effetto subito. Un
+amministratore non può cambiare il proprio: ne resta così sempre almeno uno.
 
 Il blocco di un utente interrompe subito le sue sessioni web e i suoi token.
 L'eliminazione di un utente si può annullare, finché non lo si elimina per

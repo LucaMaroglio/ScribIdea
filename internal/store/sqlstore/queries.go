@@ -59,6 +59,10 @@ func (q queries) SetUserStatus(ctx context.Context, id string, status store.Stat
 	return q.execOne(ctx, `UPDATE users SET status = ? WHERE id = ?`, status, id)
 }
 
+func (q queries) SetUserRole(ctx context.Context, id string, role store.Role) error {
+	return q.execOne(ctx, `UPDATE users SET role = ? WHERE id = ?`, role, id)
+}
+
 // Token
 
 const tokenColumns = `id, user_id, name, token_hash, scopes, created_at, expires_at, last_used_at, revoked`

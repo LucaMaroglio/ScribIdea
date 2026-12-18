@@ -185,7 +185,7 @@ func (s *Service) ResetPassword(ctx context.Context, by Actor, userID string) (s
 func RandomPassword() string { return strings.ToLower(rand.Text()[:16]) }
 
 // errSelf protegge l'amministratore dal rimanere escluso: chi agisce è un
-// amministratore attivo, quindi ne resta sempre almeno uno.
+// amministratore attivo, come verifica onUser, quindi ne resta sempre almeno uno.
 var errSelf = input.Errorf("you cannot do this to your own account")
 
 func (s *Service) Approve(ctx context.Context, by Actor, userID string) error {
@@ -201,6 +201,31 @@ func (s *Service) Reject(ctx context.Context, by Actor, userID string) error {
 			return store.ErrNotFound
 		}
 		return q.PurgeUser(ctx, userID)
+	})
+}
+
+// SetRole assegna il ruolo. Le sessioni restano aperte: il ruolo si legge a ogni
+// richiesta, quindi vale dalla successiva.
+func (s *Service) SetRole(ctx context.Context, by Actor, userID string, role store.Role) error {
+	if by.ID == userID {
+		return errSelf
+	}
+	action := "user.role-user"
+	switch role {
+	case store.RoleAdmin:
+		action = "user.role-admin"
+	case store.RoleUser:
+	default:
+		return input.Errorf("unknown role")
+	}
+	return s.onUser(ctx, by, userID, action, func(q store.Queries, u store.User) error {
+		if u.DeletedAt != nil || u.Status == store.StatusPending {
+			return store.ErrNotFound
+		}
+		if u.Role == role {
+			return input.Errorf("the user already has this role")
+		}
+		return q.SetUserRole(ctx, userID, role)
 	})
 }
 
@@ -277,9 +302,21 @@ func (s *Service) User(ctx context.Context, id string) (store.User, error) {
 func (s *Service) Users(ctx context.Context) ([]store.UserInfo, error) { return s.store.ListUsers(ctx) }
 
 // onUser esegue fn e scrive il registro nella stessa transazione. ErrNotFound
-// indica un'operazione non possibile nello stato attuale dell'utente.
+// indica un'operazione non possibile nello stato attuale dell'utente. Chi agisce
+// su un altro utente deve essere ancora un amministratore attivo: due
+// amministratori che si escludono a vicenda nello stesso momento non devono
+// restare fuori entrambi.
 func (s *Service) onUser(ctx context.Context, by Actor, userID, action string, fn func(store.Queries, store.User) error) error {
 	err := s.store.InTx(ctx, func(q store.Queries) error {
+		if by.ID != "" && by.ID != userID {
+			a, err := q.UserByID(ctx, by.ID)
+			if err != nil && !errors.Is(err, store.ErrNotFound) {
+				return err
+			}
+			if err != nil || !a.Active() || a.Role != store.RoleAdmin {
+				return input.Errorf("this page is for administrators")
+			}
+		}
 		u, err := q.UserByID(ctx, userID)
 		if err != nil {
 			return err
