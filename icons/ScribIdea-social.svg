@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640"><defs>
+<radialGradient id="bg" cx="0" cy="0" r="1.4"><stop offset="0" stop-color="#2b87a0"/><stop offset=".25" stop-color="#23738c"/><stop offset=".5" stop-color="#185870"/><stop offset=".78" stop-color="#0b3142"/><stop offset="1" stop-color="#052632"/></radialGradient>
+<radialGradient id="glow" cx="1" cy="0" r=".7"><stop offset="0" stop-color="#b00f98" stop-opacity=".45"/><stop offset="1" stop-color="#b00f98" stop-opacity="0"/></radialGradient>
+<linearGradient id="hl"><stop offset="0" stop-color="#02e6cd"/><stop offset=".45" stop-color="#4ecfeb"/><stop offset=".75" stop-color="#c9a4ff"/><stop offset="1" stop-color="#ff8fd0"/></linearGradient>
+<linearGradient id="bar"><stop offset="0" stop-color="#02e6cd"/><stop offset=".35" stop-color="#770cac"/><stop offset=".65" stop-color="#b00f98"/><stop offset="1" stop-color="#f80480"/></linearGradient><linearGradient id="riga"><stop stop-color="#b00f98"/><stop offset="1" stop-color="#f80480"/></linearGradient>
+<linearGradient id="pulsante" x1="0" y1=".35" x2="1" y2=".65"><stop stop-color="#770cac"/><stop offset="1" stop-color="#b00f98"/></linearGradient>
+<filter id="ombra" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="22"/></filter></defs>
+<rect width="1280" height="640" fill="url(#bg)"/><rect width="1280" height="640" fill="url(#glow)"/><g transform="translate(-7 -95) scale(.924)"><g transform="translate(40 5)"><svg x="60" y="140" width="380" height="351" viewBox="0 0 1200 1109">
+
+<defs><linearGradient id="nome"><stop stop-color="#247790"/><stop offset="0.43" stop-color="#4ECFEB"/><stop offset=".72" stop-color="#8a9cd8"/><stop offset="1" stop-color="#CA1496"/></linearGradient></defs>
+<g id="icona" transform="translate(144 -48) scale(.890625)">
+<defs>
+<clipPath id="sagoma"><rect x="136" y="144" width="752" height="736" rx="160" ry="155"/></clipPath>
+<linearGradient id="petrolio" gradientUnits="userSpaceOnUse" x1="150" y1="874" x2="663" y2="361">
+  <stop offset="0%" stop-color="#2b87a0"/>
+  <stop offset="35%" stop-color="#23738c"/>
+  <stop offset="66%" stop-color="#1c627a"/>
+  <stop offset="100%" stop-color="#185870"/>
+</linearGradient>
+<filter id="blurombra-alta" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="6"/></filter>
+<linearGradient id="viola" gradientUnits="userSpaceOnUse" x1="534" y1="350" x2="786" y2="98">
+  <stop offset="0%" stop-color="#3d096d"/>
+  <stop offset="24%" stop-color="#610798"/>
+  <stop offset="38%" stop-color="#8004a9"/>
+  <stop offset="67%" stop-color="#c60191"/>
+  <stop offset="92%" stop-color="#ff007e"/>
+  <stop offset="100%" stop-color="#ff007e"/>
+</linearGradient>
+<radialGradient id="alone" gradientUnits="userSpaceOnUse" cx="726" cy="309" r="155">
+  <stop offset="0%" stop-color="#16ebeb" stop-opacity=".83"/>
+  <stop offset="28%" stop-color="#4ecfeb" stop-opacity=".47"/>
+  <stop offset="57%" stop-color="#53a2e8" stop-opacity=".16"/>
+  <stop offset="100%" stop-color="#6d86e9" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="orlo" gradientUnits="userSpaceOnUse" x1="535" y1="481" x2="658" y2="358">
+  <stop offset="0%" stop-color="#56f6df"/>
+  <stop offset="52%" stop-color="#8a9cd8"/>
+  <stop offset="100%" stop-color="#ba53cc"/>
+</linearGradient>
+<linearGradient id="iride" gradientUnits="userSpaceOnUse" x1="540" y1="450" x2="647" y2="343">
+  <stop offset="0%" stop-color="#02efd2"/>
+  <stop offset="26%" stop-color="#26b8ce"/>
+  <stop offset="57%" stop-color="#577ac9"/>
+  <stop offset="82%" stop-color="#913fc1"/>
+  <stop offset="100%" stop-color="#c450bd"/>
+</linearGradient>
+<linearGradient id="inchiostro" gradientUnits="userSpaceOnUse" x1="-36" y1="-9" x2="45" y2="-363">
+  <stop offset="0" stop-color="#5ffbe6"/>
+  <stop offset=".38" stop-color="#c4fff6"/>
+  <stop offset=".72" stop-color="#b5e6ff"/>
+  <stop offset="1" stop-color="#d9c9ff"/>
+</linearGradient>
+</defs>
+<g clip-path="url(#sagoma)">
+<rect width="1024" height="1024" fill="url(#petrolio)"/>
+<path id="ombra-alta" d="M367 144 C457 158 477 215 475 324 C466 491 536 558 669 552 C795 547 873 571 888 665 L922 81Z" fill="#010f20" transform="translate(0 0)" opacity="0.35" filter="url(#blurombra-alta)"/>
+<path id="angolo-alto" d="M360 144 C478 146 520 230 512 413 C507 480 547 517 613 512 C800 504 885 552 888 665 L920 100Z" fill="url(#viola)" />
+<rect width="1024" height="1024" fill="url(#alone)"/>
+<path id="bordo" d="M360 144 C478 146 520 230 512 413 C507 480 547 517 613 512 C800 504 885 552 888 665 Q887 596 829 542 L476 190 Q432 144 360 144Z" fill="url(#orlo)" />
+<path id="piega" d="M366 144 C487 148 529 233 520 414 C517 476 551 508 614 503 C791 496 883 547 888 665 Q887 596 829 542 L476 190 Q432 144 366 144Z" fill="url(#iride)" />
+<path id="scintilla" d="M727.5 220 C741 285 750 294 815 307.5 C750 321 741 330 727.5 395 C714 330 705 321 640 307.5 C705 294 714 285 727.5 220Z" fill="#03efd2" />
+<g id="scrittura" transform="translate(57 230) scale(.72)">
+  <path d="M261 757 C342 764 382 687 411 715 S382 786 460 752 Q515 728 571 740" stroke="#8ffff1" stroke-width="17" stroke-linecap="round" fill="none"/>
+  <g transform="translate(273 718) rotate(39)" fill="url(#inchiostro)">
+    <path d="M-50 -194 L-43 -323 A43 43 0 0 1 43 -323 L50 -194Z"/>
+    <rect x="-58" y="-177" width="116" height="23" rx="11.5"/>
+    <path d="M-50 -137 H50 L68 -70 L8 0 V-61 A20 20 0 1 0 -8 -61 V0 L-68 -70Z"/>
+  </g>
+</g>
+</g>
+</g>
+<g id="ScribIdea" aria-label="ScribIdea" transform="translate(232.5 977.5) scale(1.042)">
+<g id="Scrib" data-font="SpaceGrotesk_700Bold" transform="scale(0.8) translate(-6.8 0)" fill="#fff">
+<path d="M61.8 2.8Q45.6 2.8 33.2 -3.0Q20.8 -8.8 13.8 -19.6Q6.8 -30.4 6.8 -45.6V-51.2H32.8V-45.6Q32.8 -33.0 40.6 -26.7Q48.4 -20.4 61.8 -20.4Q75.4 -20.4 82.1 -25.8Q88.8 -31.2 88.8 -39.6Q88.8 -45.4 85.5 -49.0Q82.2 -52.6 75.9 -54.9Q69.6 -57.2 60.6 -59.2L56.0 -60.2Q41.6 -63.4 31.3 -68.3Q21.0 -73.2 15.5 -81.2Q10.0 -89.2 10.0 -102.0Q10.0 -114.8 16.1 -123.9Q22.2 -133.0 33.3 -137.9Q44.4 -142.8 59.4 -142.8Q74.4 -142.8 86.1 -137.7Q97.8 -132.6 104.5 -122.5Q111.2 -112.4 111.2 -97.2V-91.2H85.2V-97.2Q85.2 -105.2 82.1 -110.1Q79.0 -115.0 73.2 -117.3Q67.4 -119.6 59.4 -119.6Q47.4 -119.6 41.7 -115.1Q36.0 -110.6 36.0 -102.8Q36.0 -97.6 38.7 -94.0Q41.4 -90.4 46.8 -88.0Q52.2 -85.6 60.6 -83.8L65.2 -82.8Q80.2 -79.6 91.3 -74.6Q102.4 -69.6 108.6 -61.4Q114.8 -53.2 114.8 -40.4Q114.8 -27.6 108.3 -17.9Q101.8 -8.2 89.9 -2.7Q78.0 2.8 61.8 2.8ZM172.8 2.8Q158.4 2.8 146.7 -3.2Q135.0 -9.2 128.2 -20.6Q121.4 -32.0 121.4 -48.2V-51.0Q121.4 -67.2 128.2 -78.6Q135.0 -90.0 146.7 -96.0Q158.4 -102.0 172.8 -102.0Q187.0 -102.0 197.2 -97.0Q207.4 -92.0 213.7 -83.3Q220.0 -74.6 222.0 -63.6L197.6 -58.4Q196.8 -64.4 194.0 -69.2Q191.2 -74.0 186.1 -76.8Q181.0 -79.6 173.4 -79.6Q165.8 -79.6 159.7 -76.3Q153.6 -73.0 150.1 -66.5Q146.6 -60.0 146.6 -50.6V-48.6Q146.6 -39.2 150.1 -32.7Q153.6 -26.2 159.7 -22.9Q165.8 -19.6 173.4 -19.6Q184.8 -19.6 190.7 -25.5Q196.6 -31.4 198.2 -41.0L222.6 -35.2Q220.0 -24.6 213.7 -15.9Q207.4 -7.2 197.2 -2.2Q187.0 2.8 172.8 2.8ZM234.4 0.0V-99.2H259.2V-88.0H262.8Q265.0 -94.0 270.1 -96.8Q275.2 -99.6 282.0 -99.6H294.0V-77.2H281.6Q272.0 -77.2 265.8 -72.1Q259.6 -67.0 259.6 -56.4V0.0ZM304.6 0.0V-99.2H329.8V0.0Z"/>
+<path id="scintilla-i" fill="#3AA4BF" transform="translate(317.2 -139.44) scale(1.52)" d="M0 -22 q4 19 22 22 q-18 3 -22 22 q-4 -19 -22 -22 q18 -3 22 -22Z"/>
+<path transform="translate(12 0)" d="M408.4 2.8Q395.0 2.8 387.8 -1.8Q380.6 -6.4 377.2 -12.0H373.6V0.0H348.8V-140.0H374.0V-87.8H377.6Q379.8 -91.4 383.5 -94.6Q387.2 -97.8 393.3 -99.9Q399.4 -102.0 408.4 -102.0Q420.4 -102.0 430.6 -96.1Q440.8 -90.2 447.0 -78.8Q453.2 -67.4 453.2 -51.2V-48.0Q453.2 -31.8 447.0 -20.4Q440.8 -9.0 430.6 -3.1Q420.4 2.8 408.4 2.8ZM400.8 -19.2Q412.4 -19.2 420.2 -26.7Q428.0 -34.2 428.0 -48.6V-50.6Q428.0 -65.0 420.3 -72.5Q412.6 -80.0 400.8 -80.0Q389.2 -80.0 381.4 -72.5Q373.6 -65.0 373.6 -50.6V-48.6Q373.6 -34.2 381.4 -26.7Q389.2 -19.2 400.8 -19.2Z"/>
+</g>
+<path id="Idea" data-font="SpaceGrotesk_700Bold" transform="translate(366 0)" fill="url(#nome)" d="M13.2 0.0V-140.0H39.6V0.0ZM97.8 2.8Q86.0 2.8 75.7 -3.1Q65.4 -9.0 59.2 -20.4Q53.0 -31.8 53.0 -48.0V-51.2Q53.0 -67.4 59.2 -78.8Q65.4 -90.2 75.6 -96.1Q85.8 -102.0 97.8 -102.0Q106.8 -102.0 112.9 -99.9Q119.0 -97.8 122.8 -94.6Q126.6 -91.4 128.6 -87.8H132.2V-140.0H157.4V0.0H132.6V-12.0H129.0Q125.6 -6.4 118.5 -1.8Q111.4 2.8 97.8 2.8ZM105.4 -19.2Q117.0 -19.2 124.8 -26.7Q132.6 -34.2 132.6 -48.6V-50.6Q132.6 -65.0 124.9 -72.5Q117.2 -80.0 105.4 -80.0Q93.8 -80.0 86.0 -72.5Q78.2 -65.0 78.2 -50.6V-48.6Q78.2 -34.2 86.0 -26.7Q93.8 -19.2 105.4 -19.2ZM221.6 2.8Q206.8 2.8 195.5 -3.5Q184.2 -9.8 177.9 -21.3Q171.6 -32.8 171.6 -48.4V-50.8Q171.6 -66.4 177.8 -77.9Q184.0 -89.4 195.2 -95.7Q206.4 -102.0 221.2 -102.0Q235.8 -102.0 246.6 -95.5Q257.4 -89.0 263.4 -77.5Q269.4 -66.0 269.4 -50.8V-42.2H197.2Q197.6 -32.0 204.8 -25.6Q212.0 -19.2 222.4 -19.2Q233.0 -19.2 238.0 -23.8Q243.0 -28.4 245.6 -34.0L266.2 -23.2Q263.4 -18.0 258.1 -11.9Q252.8 -5.8 244.0 -1.5Q235.2 2.8 221.6 2.8ZM197.4 -61.0H243.8Q243.0 -69.6 236.9 -74.8Q230.8 -80.0 221.0 -80.0Q210.8 -80.0 204.8 -74.8Q198.8 -69.6 197.4 -61.0ZM313.6 2.8Q303.0 2.8 294.6 -0.9Q286.2 -4.6 281.3 -11.7Q276.4 -18.8 276.4 -29.0Q276.4 -39.2 281.3 -46.1Q286.2 -53.0 294.9 -56.5Q303.6 -60.0 314.8 -60.0H342.0V-65.6Q342.0 -72.6 337.6 -77.1Q333.2 -81.6 323.6 -81.6Q314.2 -81.6 309.6 -77.3Q305.0 -73.0 303.6 -66.2L280.4 -74.0Q282.8 -81.6 288.1 -87.9Q293.4 -94.2 302.3 -98.1Q311.2 -102.0 324.0 -102.0Q343.6 -102.0 355.0 -92.2Q366.4 -82.4 366.4 -63.8V-26.8Q366.4 -20.8 372.0 -20.8H380.0V0.0H363.2Q355.8 0.0 351.0 -3.6Q346.2 -7.2 346.2 -13.2V-13.4H342.4Q341.6 -11.0 338.8 -7.1Q336.0 -3.2 330.0 -0.2Q324.0 2.8 313.6 2.8ZM318.0 -17.6Q328.6 -17.6 335.3 -23.5Q342.0 -29.4 342.0 -39.2V-41.2H316.6Q309.6 -41.2 305.6 -38.2Q301.6 -35.2 301.6 -29.8Q301.6 -24.4 305.8 -21.0Q310.0 -17.6 318.0 -17.6Z"/>
+</g></svg>
+<g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="800"><text x="470" y="285" font-size="40" fill="#fff">Write, save and share notes</text><text x="470" y="345" font-size="40" fill="url(#hl)">with all your AI models</text><text x="470" y="405" font-size="26" font-weight="500" fill="#d2ecf0">MCP · self-hosted · open source</text></g>
+</g></g><rect y="628" width="1280" height="12" fill="url(#bar)"/><rect x="466" y="362" width="760" height="440" rx="14" fill="#020d13" opacity=".55" filter="url(#ombra)"/><g transform="translate(451.02 337.70) scale(0.82)"><g font-family="Inter, sans-serif" style="font-variant-numeric:tabular-nums"><rect x="14" y="15" width="936" height="539" rx="17" fill="#071a24"/>
+<path d="M14 75.5V32a17 17 0 0 1 17-17H933a17 17 0 0 1 17 17V75.5Z" fill="#0b3142"/>
+<rect x="14" y="75" width="936" height="4" fill="url(#bar)"/>
+<svg x="35" y="28" width="33" height="32.3" viewBox="265.125 80.25 669.75 655.5"><use href="#icona"/></svg>
+<rect x="200" y="58" width="56" height="3" rx="1" fill="#f80480"/>
+<rect x="41" y="151" width="48" height="4" rx="2" fill="url(#riga)"/>
+<rect x="803" y="103" width="120" height="40" rx="8" fill="url(#pulsante)"/>
+<rect x="41.6" y="176.6" width="771" height="46" rx="8" fill="#0d2936" stroke="#9db3bc" stroke-width="1.2"/>
+<rect x="825.6" y="176.6" width="97" height="46" rx="8" fill="none" stroke="#2fe0cc" stroke-width="1.2"/>
+<rect x="41.6" y="277.6" width="881" height="118" rx="10" fill="#0d2936" stroke="#ff6fbd" stroke-width="1.2"/>
+<rect x="121" y="325" width="133" height="26" rx="3" fill="#43124f"/>
+<rect x="41.6" y="407.6" width="881" height="118" rx="10" fill="#0d2936" stroke="#24434f" stroke-width="1.2"/>
+<text x="77.5" y="52" font-size="21.6" font-weight="700" fill="#e4eef1" text-anchor="start">ScribIdea</text><text x="200" y="50" font-size="19.6" font-weight="700" fill="#e4eef1" text-anchor="start">Notes</text><text x="275" y="50" font-size="19.6" font-weight="400" fill="#e4eef1" text-anchor="start">Trash</text><text x="343.5" y="50" font-size="19.6" font-weight="400" fill="#e4eef1" text-anchor="start">Tokens</text><text x="426" y="50" font-size="19.6" font-weight="400" fill="#e4eef1" text-anchor="start">Account</text><text x="929" y="52" font-size="19.5" font-weight="400" fill="#b7c8cf" text-anchor="end">anna</text><text x="41" y="133" font-size="26.6" font-weight="700" fill="#e4eef1" text-anchor="start">Notes</text><text x="863" y="130" font-size="19.8" font-weight="700" fill="#fff" text-anchor="middle">New note</text><text x="55" y="207" font-size="20.8" font-weight="400" fill="#e4eef1" text-anchor="start">linux course</text><text x="874" y="204" font-size="19.8" font-weight="700" fill="#2fe0cc" text-anchor="middle">Search</text><text x="41.5" y="257" font-size="19" font-weight="400" fill="#9db3bc" text-anchor="start">2 results for “linux course” · Show all</text><text x="59.5" y="314" font-size="21" font-weight="700" fill="#ff6fbd" text-anchor="start">Linux course: systemd timers</text><text x="59.5" y="346" font-size="20.8" font-weight="400" fill="#e4eef1" text-anchor="start">In the</text><text x="124" y="346" font-size="20.8" font-weight="400" fill="#e4eef1" text-anchor="start">Linux course</text><text x="253" y="346" font-size="20.8" font-weight="400" fill="#e4eef1" text-anchor="start">, add a module on systemd timers before the one on cron.</text><text x="59.5" y="376" font-size="18.7" font-weight="400" fill="#9db3bc" text-anchor="start">2026-12-17 10:42</text><text x="59.5" y="444" font-size="20.8" font-weight="700" fill="#e4eef1" text-anchor="start">Exercises for the Linux course</text><text x="59.5" y="476" font-size="20.8" font-weight="400" fill="#e4eef1" text-anchor="start">Users, groups and permissions: three exercises with chmod and chown, then sudo.</text><text x="59.5" y="505" font-size="18.7" font-weight="400" fill="#9db3bc" text-anchor="start">2026-12-12 18:05</text></g></g></svg>
