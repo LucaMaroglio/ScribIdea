@@ -64,8 +64,8 @@
   <!-- Hero -->
   <section class="hero" id="top">
     <div class="container hero-inner">
-      <a class="eyebrow" href="https://github.com/LucaMaroglio/ScribIdea">
-        <b>Early development</b> The service works; the first release is on its way
+      <a class="eyebrow" href="https://github.com/LucaMaroglio/ScribIdea/releases/tag/v0.1.0">
+        <b>Version 0.1.0</b> The first public release is available
         <svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow"/></svg>
       </a>
       <h1>Write, save and share notes<br><span class="hl">with all your AI models</span></h1>
@@ -364,19 +364,19 @@
         <p>Choose the way that suits your server. All of them need a few minutes.</p>
       </div>
       <p class="status-note reveal"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#spark"/></svg>
-        <span>There is no published release yet: the package and the containers are built from the source code,
-          with <a href="https://go.dev/dl/">Go</a> 1.26 or later.</span></p>
+        <span>The current version is 0.1.0: <a href="https://github.com/LucaMaroglio/ScribIdea/releases/tag/v0.1.0">packages and release notes</a> are on GitHub.
+          The containers are built from the source code.</span></p>
       <div class="download-grid">
         <div class="card reveal" id="install-deb">
           <h3><svg class="icon" aria-hidden="true"><use href="img/icons.svg#package"/></svg> Debian and Ubuntu</h3>
           <p>A package with a systemd service, for amd64 and arm64. It uses SQLite; the comments in
             <code>/etc/scribidea/config.yaml</code> explain how to change database.</p>
           <ol class="steps">
-            <li><span>Build the package:</span>
-              <div class="cmd"><pre>git clone https://github.com/LucaMaroglio/ScribIdea.git &amp;&amp; cd ScribIdea &amp;&amp; make deb</pre>
+            <li><span>Download the package for your architecture:</span>
+              <div class="cmd"><pre>curl -fLO "https://github.com/LucaMaroglio/ScribIdea/releases/download/v0.1.0/scribidea_0.1.0_$(dpkg --print-architecture).deb"</pre>
                 <button class="copy-btn" type="button" aria-label="Copy command" data-done="Copied"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#copy"/></svg></button></div></li>
-            <li><span>Install the file for your architecture:</span>
-              <div class="cmd"><pre>sudo apt install ./dist/scribidea_*_amd64.deb</pre>
+            <li><span>Install it:</span>
+              <div class="cmd"><pre>sudo apt install "./scribidea_0.1.0_$(dpkg --print-architecture).deb"</pre>
                 <button class="copy-btn" type="button" aria-label="Copy command" data-done="Copied"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#copy"/></svg></button></div></li>
             <li><span>Create the first administrator and choose a password:</span>
               <div class="cmd"><pre>sudo -u scribidea scribidea user add anna --admin</pre>
@@ -390,7 +390,7 @@
           <h3><svg class="icon" aria-hidden="true"><use href="img/icons.svg#db"/></svg> Docker or Podman Compose</h3>
           <p>Two Compose files in <code>packaging/compose</code>: ScribIdea with PostgreSQL 17 or with MariaDB 11.4.</p>
           <ol class="steps">
-            <li><span>Copy <code>.env.example</code> to <code>.env</code> and set the database password.</span></li>
+            <li><span>Clone the repository, then copy <code>.env.example</code> to <code>.env</code> and set the database password.</span></li>
             <li><span>Build and start the containers, from that folder:</span>
               <div class="cmd"><pre>docker compose up -d --build</pre>
                 <button class="copy-btn" type="button" aria-label="Copy command" data-done="Copied"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#copy"/></svg></button></div></li>
@@ -460,7 +460,7 @@ console.example.com {
         <details class="reveal">
           <summary>Which AI clients can use it? <svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron"/></svg></summary>
           <div class="answer"><p>Any MCP client that connects to remote servers over Streamable HTTP and can send an
-            <code>Authorization</code> header with the token. It has been tested with Claude Code.</p></div>
+            <code>Authorization</code> header with the token. It has been tested with Claude Code and with claude.ai.</p></div>
         </details>
         <details class="reveal">
           <summary>Where are my notes stored? <svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron"/></svg></summary>
