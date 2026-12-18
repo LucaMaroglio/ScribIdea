@@ -280,11 +280,10 @@ func (s *server) trash(r *request) error {
 }
 
 func (s *server) trashRestore(r *request) error {
-	id := r.PathValue("id")
-	if err := s.notes.Restore(r.Context(), r.principal(), id); err != nil {
+	if err := s.notes.Restore(r.Context(), r.principal(), r.PathValue("id")); err != nil {
 		return err
 	}
-	return r.redirect("/notes/"+id, "restored")
+	return r.redirect("/", "restored")
 }
 
 func (s *server) trashPurge(r *request) error {

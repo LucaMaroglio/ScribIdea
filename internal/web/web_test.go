@@ -162,6 +162,9 @@ func TestNotes(t *testing.T) {
 	want(t, "cestino", code, body, 200, "moved to the trash")
 	code, body = b.post("/trash/" + id + "/restore")
 	want(t, "ripristino", code, body, 200, "Note restored.")
+	if !strings.Contains(body, `class="notes"`) {
+		t.Error("il ripristino non porta all'elenco delle note")
+	}
 	b.post("/notes/" + id + "/delete")
 	code, body = b.post("/trash/empty")
 	want(t, "svuotamento", code, body, 200, "The trash is empty.")
