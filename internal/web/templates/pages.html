@@ -18,8 +18,8 @@
 <a href="/trash"{{if .Current "/trash"}} aria-current="page"{{end}}>{{.T "Trash"}}</a>
 <a href="/tokens"{{if .Current "/tokens"}} aria-current="page"{{end}}>{{.T "Tokens"}}</a>
 <a href="/account"{{if .Current "/account"}} aria-current="page"{{end}}>{{.T "Account"}}</a>
-{{if eq .User.Role "admin"}}<span class="sep" aria-hidden="true"></span>
-<a href="/admin"{{if .Current "/admin"}} aria-current="page"{{end}}>{{.T "Status"}}</a>
+<span class="sep" aria-hidden="true"></span>
+{{if eq .User.Role "admin"}}<a href="/admin"{{if .Current "/admin"}} aria-current="page"{{end}}>{{.T "Status"}}</a>
 <a href="/admin/users"{{if .Current "/admin/users"}} aria-current="page"{{end}}>{{.T "Users"}}</a>
 <a href="/admin/audit"{{if .Current "/admin/audit"}} aria-current="page"{{end}}>{{.T "Log"}}</a>{{end}}
 </nav>{{end}}
