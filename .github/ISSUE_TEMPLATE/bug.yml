@@ -1,0 +1,52 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or Italian. **Remove tokens, passwords and the text of your notes** from logs and examples.
+        For a security problem use [Report a vulnerability](https://github.com/LucaMaroglio/ScribIdea/security/advisories/new) instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: input
+    id: version
+    attributes:
+      label: ScribIdea version
+      description: Output of `scribidea version`
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation
+      options: [.deb package, Containers, Built from source]
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      options: [SQLite, PostgreSQL, MariaDB]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, client and browser
+      placeholder: Debian 13, Claude Code, Firefox
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: With the package, `journalctl -u scribidea`
+      render: text
