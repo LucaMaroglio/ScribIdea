@@ -116,6 +116,10 @@ verifica in due passaggi. Gli amministratori hanno anche queste pagine:
   passaggi, revocare token e leggere le note;
 - **Registro**: tutte le operazioni registrate.
 
+Nell'elenco ogni nota si può copiare negli appunti, esportare in un file `.txt` con
+il titolo come nome, oppure spostare nel cestino. *Copia* richiede JavaScript e un
+indirizzo con HTTPS o `localhost`: altrimenti il pulsante non compare.
+
 Il ruolo si cambia dalla pagina dell'utente e ha effetto subito. Un
 amministratore non può cambiare il proprio: ne resta così sempre almeno uno.
 

@@ -36,8 +36,8 @@ It is written in Go and consists of a single executable with an embedded
 - several users, each with access to their own notes only;
 - one personal token per client, optionally read-only or with an expiry date,
   revocable at any time; only its hash is stored;
-- web interface, in English and Italian, to write and search notes, restore them
-  from the trash and manage tokens;
+- web interface, in English and Italian, to write, search, copy and export notes,
+  restore them from the trash and manage tokens;
 - the last 20 versions of each note, restorable from the web interface;
 - user registration, open or subject to approval by an administrator;
 - optional two-step verification (TOTP) for the web interface;

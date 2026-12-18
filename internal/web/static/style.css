@@ -57,9 +57,13 @@ button:hover, .button:hover { filter: brightness(1.15); }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-start; }
 
 .notes { list-style: none; margin: 0; padding: 0; }
-.notes a { display: block; padding: .85rem 1rem; margin-bottom: .6rem; color: inherit; text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; overflow-wrap: anywhere; }
-.notes a:hover { border-color: var(--pop); }
-.notes a:hover strong { color: var(--pop); }
+.notes li { margin-bottom: .6rem; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; overflow-wrap: anywhere; }
+.notes li:hover { border-color: var(--pop); }
+.notes li > a { display: block; padding: .85rem 1rem; color: inherit; text-decoration: none; }
+.notes li > a:hover strong { color: var(--pop); }
+.notes .actions { padding: 0 1rem .85rem; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+[hidden] { display: none !important; }
 .notes strong, .notes span { display: block; }
 .card { margin: 0 0 .8rem; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; overflow-wrap: anywhere; }
 .text { margin: 1rem 0 1.5rem; padding: 1.1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; }

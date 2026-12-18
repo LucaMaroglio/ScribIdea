@@ -8,6 +8,7 @@ import (
 	"html"
 	"io"
 	"log/slog"
+	"mime"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -166,6 +167,76 @@ func TestNotes(t *testing.T) {
 	want(t, "svuotamento", code, body, 200, "The trash is empty.")
 }
 
+func TestNoteListActions(t *testing.T) {
+	f := setup(t)
+	u := f.user("anna", false)
+	b := f.signIn("anna")
+	p := auth.Principal{UserID: u.ID, Scopes: []string{auth.ScopeRead, auth.ScopeWrite}}
+	svc := notes.New(f.store, 2000, 0)
+	text := strings.Repeat("perché no? ", 60) + "\n<b>fine</b>"
+	n, err := svc.Save(t.Context(), p, "Città: 1/2", text)
+	check(t, err)
+
+	_, body := b.get("/")
+	for _, s := range []string{`data-copy="/notes/` + n.ID + `/export"`, `href="/notes/` + n.ID + `/export"`, `action="/notes/` + n.ID + `/delete"`} {
+		if !strings.Contains(body, s) {
+			t.Errorf("manca %s", s)
+		}
+	}
+	res, err := b.http.Get(f.url + "/notes/" + n.ID + "/export")
+	check(t, err)
+	raw, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if string(raw) != text {
+		t.Errorf("testo esportato diverso: %q", raw)
+	}
+	if got := res.Header.Get("Content-Type"); got != "text/plain; charset=utf-8" {
+		t.Errorf("tipo %q", got)
+	}
+	kind, params, err := mime.ParseMediaType(res.Header.Get("Content-Disposition"))
+	if err != nil || kind != "attachment" || params["filename"] != "Città- 1-2.txt" {
+		t.Errorf("%q %v %v", kind, params, err)
+	}
+
+	// L'eliminazione riporta alla ricerca o alla pagina da cui si è partiti.
+	for i := range pageSize {
+		_, err := svc.Save(t.Context(), p, "", fmt.Sprintf("nota %d", i))
+		check(t, err)
+	}
+	code, body := b.get("/?page=2")
+	want(t, "seconda pagina", code, body, 200, `name="page" value="2"`)
+	code, body = b.post("/notes/"+n.ID+"/delete", "page", "2") // l'unica della pagina
+	want(t, "eliminazione", code, body, 200, "moved to the trash")
+	if !strings.Contains(body, "nota 0") {
+		t.Error("dopo aver svuotato l'ultima pagina l'elenco è vuoto")
+	}
+	last, _, err := f.store.ListNotes(t.Context(), u.ID, store.ListFilter{Limit: 1})
+	check(t, err)
+	code, body = b.post("/notes/"+last[0].ID+"/delete", "q", "nota & altro")
+	want(t, "eliminazione da una ricerca", code, body, 200, `value="nota & altro"`)
+}
+
+func TestFileName(t *testing.T) {
+	for in, want := range map[string]string{
+		"Corso Linux":                  "Corso Linux",
+		`a/b\c:d*e?f"g<h>i|j`:          "a-b-c-d-e-f-g-h-i-j",
+		"../../etc/passwd":             "-..-etc-passwd",
+		" .nascosto. ":                 "nascosto",
+		"riga\r\nX-Altro: 1":           "riga X-Altro- 1",
+		"fattura\u202etxt.exe":         "fatturatxt.exe",
+		"con":                          "_con",
+		"Nul.txt":                      "_Nul.txt",
+		"conto":                        "conto",
+		"...":                          "note",
+		strings.Repeat("è", 150):       strings.Repeat("è", 100),
+		"x" + strings.Repeat("è", 150): "x" + strings.Repeat("è", 99),
+	} {
+		if got := fileName(in); got != want {
+			t.Errorf("%q: %q, atteso %q", in, got, want)
+		}
+	}
+}
+
 func TestAccessControl(t *testing.T) {
 	f := setup(t)
 	anna, bruno := f.user("anna", false), f.user("bruno", false)
@@ -176,7 +247,7 @@ func TestAccessControl(t *testing.T) {
 	secret, tok, err := f.auth.CreateToken(t.Context(), auth.CLI, auth.NewToken{Username: "anna", Name: "mac"})
 	check(t, err)
 
-	for _, path := range []string{"/notes/" + n.ID, "/notes/" + n.ID + "/edit", "/notes/" + n.ID + "/history"} {
+	for _, path := range []string{"/notes/" + n.ID, "/notes/" + n.ID + "/edit", "/notes/" + n.ID + "/export", "/notes/" + n.ID + "/history"} {
 		if code, body := b.get(path); code != 400 || strings.Contains(body, "segreto") {
 			t.Errorf("%s: stato %d", path, code)
 		}
@@ -362,9 +433,12 @@ func TestAdminReadingIsRecorded(t *testing.T) {
 	base := "/admin/users/" + anna.ID + "/notes"
 	code, body := b.get(base)
 	want(t, "elenco", code, body, 200, "diario")
+	if strings.Contains(body, "/delete") || strings.Contains(body, "/export") {
+		t.Fatal("l'elenco in consultazione offre i comandi delle note")
+	}
 	code, body = b.get(base + "/" + n.ID)
 	want(t, "lettura", code, body, 200, "diario")
-	if strings.Contains(body, "/edit") || strings.Contains(body, "/delete") {
+	if strings.Contains(body, "/edit") || strings.Contains(body, "/delete") || strings.Contains(body, "/export") {
 		t.Fatal("la consultazione offre comandi di modifica")
 	}
 	log, err := f.store.ListAudit(t.Context(), anna.ID, 2, 0)

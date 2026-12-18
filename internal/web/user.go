@@ -6,6 +6,7 @@ package web
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -145,6 +146,11 @@ func (s *server) list(r *request, p auth.Principal) (listData, error) {
 	}
 	offset := r.offset()
 	d.Notes, d.Total, err = s.notes.List(r.Context(), p, notes.ListOptions{Limit: pageSize, Offset: offset})
+	if err == nil && len(d.Notes) == 0 && d.Total > 0 {
+		// Pagina oltre la fine, per esempio dopo averne eliminato l'ultima nota.
+		offset = (d.Total - 1) / pageSize * pageSize
+		d.Notes, d.Total, err = s.notes.List(r.Context(), p, notes.ListOptions{Limit: pageSize, Offset: offset})
+	}
 	d.Pager = newPager(offset, d.Total > offset+pageSize)
 	return d, err
 }
@@ -225,7 +231,15 @@ func (s *server) noteDelete(r *request) error {
 	if err := s.notes.Delete(r.Context(), r.principal(), r.PathValue("id")); err != nil {
 		return err
 	}
-	return r.redirect("/", "trashed")
+	// Dall'elenco si torna alla stessa ricerca o alla stessa pagina.
+	back := url.Values{"msg": {"trashed"}}
+	if q := r.PostFormValue("q"); q != "" {
+		back.Set("q", q)
+	}
+	if n, err := strconv.Atoi(r.PostFormValue("page")); err == nil && n > 1 {
+		back.Set("page", strconv.Itoa(n))
+	}
+	return r.redirect("/?"+back.Encode(), "")
 }
 
 type historyData struct {

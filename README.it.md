@@ -38,8 +38,8 @@ incorporato: non serve installare altro. In alternativa si possono usare
 - più utenti, ciascuno con accesso solo alle proprie note;
 - un token personale per ogni client, anche in sola lettura o con scadenza,
   revocabile in qualsiasi momento; ne viene conservato solo l'hash;
-- interfaccia web, in inglese e italiano, per scrivere e cercare note,
-  ripristinarle dal cestino e gestire i token;
+- interfaccia web, in inglese e italiano, per scrivere, cercare, copiare ed
+  esportare note, ripristinarle dal cestino e gestire i token;
 - le ultime 20 versioni di ogni nota, ripristinabili dall'interfaccia web;
 - registrazione degli utenti, aperta o con approvazione di un amministratore;
 - verifica in due passaggi (TOTP) facoltativa per l'interfaccia web;

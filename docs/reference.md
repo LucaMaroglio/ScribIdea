@@ -116,6 +116,10 @@ also have these pages:
   reset passwords, turn off two-step verification, revoke tokens and read notes;
 - **Log**: all recorded operations.
 
+In the list, each note can be copied to the clipboard, exported as a `.txt` file
+named after its title, or moved to the trash. *Copy* needs JavaScript and an
+address with HTTPS or `localhost`: otherwise the button is not shown.
+
 The role is changed from the page of the user and takes effect at once.
 Administrators cannot change their own role, so at least one always remains.
 

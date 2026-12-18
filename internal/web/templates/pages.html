@@ -7,6 +7,7 @@
 <title>{{.Title}} · ScribIdea</title>
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
 </head>
 <body>
 <header>
@@ -92,8 +93,14 @@
 {{if $d.Query}}<p class="muted">{{.T "%d results for “%s”" $d.Total $d.Query}} · <a href="?">{{.T "Show all"}}</a></p>
 {{else if $d.Total}}<p class="muted">{{.T "%d notes" $d.Total}}</p>{{end}}
 {{if $d.Notes}}<ul class="notes">
-{{range $d.Notes}}<li><a href="{{$d.Base}}{{.ID}}"><strong>{{.Title}}</strong><span>{{.Excerpt}}</span><time>{{$.Time .CreatedAt}}</time></a></li>
+{{range $d.Notes}}<li><a href="{{$d.Base}}{{.ID}}"><strong>{{.Title}}</strong><span>{{.Excerpt}}</span><time>{{$.Time .CreatedAt}}</time></a>
+{{if not $d.Owner}}<div class="actions">
+<button type="button" class="second small" data-copy="/notes/{{.ID}}/export" data-done="{{$.T "Copied"}}" data-failed="{{$.T "Not copied"}}" title="{{$.T "Copy the full text"}}" hidden>{{$.T "Copy"}}</button>
+<a class="button second small" href="/notes/{{.ID}}/export" title="{{$.T "Download as a .txt file"}}" download>{{$.T "Export"}}</a>
+<form method="post" action="/notes/{{.ID}}/delete">{{with $d.Query}}<input type="hidden" name="q" value="{{.}}">{{end}}{{if gt $d.Pager.Page 1}}<input type="hidden" name="page" value="{{$d.Pager.Page}}">{{end}}<button class="second small" title="{{$.T "Move to trash"}}">{{$.T "Delete"}}</button></form>
+</div>{{end}}</li>
 {{end}}</ul>
+{{if not $d.Owner}}<p id="copy-status" class="unseen" role="status"></p>{{end}}
 {{else if $d.Query}}<p>{{.T "No notes match your search."}}</p>
 {{else}}<p>{{.T "No notes yet."}}{{if not $d.Owner}} {{.T "Write one here, or ask your AI model to save it after connecting it with a token."}}{{end}}</p>{{end}}
 {{template "pager" .}}{{end}}

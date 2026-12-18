@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Luca Maroglio
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Package web è l'interfaccia di gestione: pagine HTML senza JavaScript.
+// Package web è l'interfaccia di gestione: pagine HTML. JavaScript serve solo
+// per copiare negli appunti.
 package web
 
 import (
@@ -105,6 +106,7 @@ func NewHandler(st store.Store, a *auth.Service, n *notes.Service, o Options) (h
 	on("GET /notes/{id}/edit", member, s.noteEdit)
 	on("POST /notes/{id}", member, s.noteUpdate)
 	on("POST /notes/{id}/delete", member, s.noteDelete)
+	on("GET /notes/{id}/export", member, s.noteExport)
 	on("GET /notes/{id}/history", member, s.noteHistory)
 	on("POST /notes/{id}/revert", member, s.noteRevert)
 	on("GET /trash", member, s.trash)
@@ -141,7 +143,7 @@ func NewHandler(st store.Store, a *auth.Service, n *notes.Service, o Options) (h
 func headers(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store") // le pagine contengono note e token
