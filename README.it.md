@@ -27,8 +27,8 @@ cercare, leggere, modificare o cancellare quella nota.
 incorporato: non serve installare altro. In alternativa si possono usare
 **PostgreSQL** e **MariaDB**.
 
-> **Stato:** sviluppo iniziale. Il servizio MCP e l'interfaccia web funzionano;
-> non esiste ancora una versione pubblicata.
+> **Ultima versione:** 0.1.0, la prima pubblica:
+> [note di rilascio](docs/it/rilasci/0.1.0.md).
 
 ## Funzioni
 
@@ -48,7 +48,30 @@ incorporato: non serve installare altro. In alternativa si possono usare
 - SQLite, PostgreSQL o MariaDB, con la possibilità di spostare i dati dall'uno
   all'altro.
 
-## Avvio rapido
+## Installazione su Debian e Ubuntu
+
+Scaricare il pacchetto dalla
+[pagina dei rilasci](https://github.com/LucaMaroglio/ScribIdea/releases),
+installarlo e creare il primo amministratore:
+
+```bash
+curl -fLO "https://github.com/LucaMaroglio/ScribIdea/releases/download/v0.1.0/scribidea_0.1.0_$(dpkg --print-architecture).deb"
+sudo apt install "./scribidea_0.1.0_$(dpkg --print-architecture).deb"
+sudo -u scribidea scribidea user add anna --admin
+sudo -u scribidea scribidea user password anna
+```
+
+Il pacchetto contiene anche il servizio systemd e usa SQLite; i commenti in
+`/etc/scribidea/config.yaml` spiegano come cambiare database. Aprire
+<http://127.0.0.1:8081> su quella macchina, poi
+[collegare un client](#collegare-un-client).
+
+## Container
+
+In [packaging/compose](packaging/compose) ci sono due file Compose, con
+PostgreSQL e con MariaDB. Le prime righe di ciascuno spiegano come avviarlo.
+
+## Compilazione dai sorgenti
 
 Per compilare serve [Go](https://go.dev/dl/) 1.26 o successivo.
 
@@ -67,9 +90,11 @@ Creare il primo amministratore e avviare il servizio:
 ./bin/scribidea serve
 ```
 
+## Collegare un client
+
 Aprire <http://127.0.0.1:8081>, accedere e creare un token per il proprio client
 dalla pagina *Token*. Il token viene mostrato una sola volta. In alternativa, da
-terminale: `./bin/scribidea token create anna claude-code`.
+terminale: `scribidea token create anna claude-code`.
 
 Collegare Claude Code, sostituendo `<token>`:
 
@@ -80,14 +105,6 @@ claude mcp add --transport http --scope user scribidea http://127.0.0.1:8080/mcp
 
 Gli altri client MCP richiedono lo stesso indirizzo e la stessa intestazione
 `Authorization`.
-
-Su Debian e Ubuntu si può creare un pacchetto con `make deb` e installare da
-`dist/` il file per la propria architettura. Contiene anche il servizio systemd
-e usa SQLite; i commenti in `/etc/scribidea/config.yaml` spiegano come cambiare
-database.
-
-In [packaging/compose](packaging/compose) ci sono due file Compose, con
-PostgreSQL e con MariaDB. Le prime righe di ciascuno spiegano come avviarlo.
 
 Comandi, configurazione e strumenti sono descritti nel
 [riferimento](docs/it/riferimento.md).

@@ -26,8 +26,8 @@ It is written in Go and consists of a single executable with an embedded
 **SQLite** database: there is nothing else to install. **PostgreSQL** and
 **MariaDB** are available as alternatives.
 
-> **Status:** early development. The MCP service and the web interface work;
-> there is no published release yet.
+> **Latest version:** 0.1.0, the first public one:
+> [release notes](docs/releases/0.1.0.md).
 
 ## Features
 
@@ -45,7 +45,29 @@ It is written in Go and consists of a single executable with an embedded
 - backup while the service is running, export and import;
 - SQLite, PostgreSQL or MariaDB, with a way to move the data between them.
 
-## Quick start
+## Installation on Debian and Ubuntu
+
+Download the package from the
+[releases page](https://github.com/LucaMaroglio/ScribIdea/releases), install it
+and create the first administrator:
+
+```bash
+curl -fLO "https://github.com/LucaMaroglio/ScribIdea/releases/download/v0.1.0/scribidea_0.1.0_$(dpkg --print-architecture).deb"
+sudo apt install "./scribidea_0.1.0_$(dpkg --print-architecture).deb"
+sudo -u scribidea scribidea user add anna --admin
+sudo -u scribidea scribidea user password anna
+```
+
+The package includes a systemd service and uses SQLite; the comments in
+`/etc/scribidea/config.yaml` explain how to change database. Open
+<http://127.0.0.1:8081> on that machine, then [connect a client](#connect-a-client).
+
+## Containers
+
+[packaging/compose](packaging/compose) contains two Compose files, with
+PostgreSQL and with MariaDB. The first lines of each explain how to start it.
+
+## Building from source
 
 Building requires [Go](https://go.dev/dl/) 1.26 or later.
 
@@ -64,9 +86,11 @@ Create the first administrator and start the service:
 ./bin/scribidea serve
 ```
 
+## Connect a client
+
 Open <http://127.0.0.1:8081>, sign in and create a token for your client from
 the *Tokens* page. The token is shown only once. The same can be done from the
-terminal with `./bin/scribidea token create anna claude-code`.
+terminal with `scribidea token create anna claude-code`.
 
 Connect Claude Code, replacing `<token>`:
 
@@ -76,14 +100,6 @@ claude mcp add --transport http --scope user scribidea http://127.0.0.1:8080/mcp
 ```
 
 Other MCP clients need the same address and the same `Authorization` header.
-
-On Debian and Ubuntu you can build a package with `make deb` and install the
-file for your architecture from `dist/`. It includes a systemd service and uses
-SQLite; the comments in `/etc/scribidea/config.yaml` explain how to change
-database.
-
-[packaging/compose](packaging/compose) contains two Compose files, with
-PostgreSQL and with MariaDB. The first lines of each explain how to start it.
 
 Commands, configuration and tools are described in the
 [reference](docs/reference.md).
