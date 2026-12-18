@@ -94,13 +94,20 @@
 {{else if $d.Total}}<p class="muted">{{.T "%d notes" $d.Total}}</p>{{end}}
 {{if $d.Notes}}<ul class="notes">
 {{range $d.Notes}}<li><a href="{{$d.Base}}{{.ID}}"><strong>{{.Title}}</strong><span>{{.Excerpt}}</span><time>{{$.Time .CreatedAt}}</time></a>
-{{if not $d.Owner}}<div class="actions">
-<button type="button" class="second small" data-copy="/notes/{{.ID}}/export" data-done="{{$.T "Copied"}}" data-failed="{{$.T "Not copied"}}" title="{{$.T "Copy the full text"}}" hidden>{{$.T "Copy"}}</button>
-<a class="button second small" href="/notes/{{.ID}}/export" title="{{$.T "Download as a .txt file"}}" download>{{$.T "Export"}}</a>
-<form method="post" action="/notes/{{.ID}}/delete">{{with $d.Query}}<input type="hidden" name="q" value="{{.}}">{{end}}{{if gt $d.Pager.Page 1}}<input type="hidden" name="page" value="{{$d.Pager.Page}}">{{end}}<button class="second small" title="{{$.T "Move to trash"}}">{{$.T "Delete"}}</button></form>
+{{if not $d.Owner}}<div class="tools">
+<button type="button" class="tool" data-copy="/notes/{{.ID}}/export" data-done="{{$.T "Copied"}}" data-failed="{{$.T "Not copied"}}" data-tip="{{$.T "Copy the full text"}}" aria-label="{{$.T "Copy the full text"}}" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg></button>
+<a class="tool" href="/notes/{{.ID}}/export" data-tip="{{$.T "Download as a .txt file"}}" aria-label="{{$.T "Download as a .txt file"}}" download><svg aria-hidden="true"><use href="#i-download"/></svg></a>
+<form method="post" action="/notes/{{.ID}}/delete">{{with $d.Query}}<input type="hidden" name="q" value="{{.}}">{{end}}{{if gt $d.Pager.Page 1}}<input type="hidden" name="page" value="{{$d.Pager.Page}}">{{end}}<button class="tool remove" data-tip="{{$.T "Move to trash"}}" aria-label="{{$.T "Move to trash"}}"><svg aria-hidden="true"><use href="#i-trash"/></svg></button></form>
 </div>{{end}}</li>
 {{end}}</ul>
-{{if not $d.Owner}}<p id="copy-status" class="unseen" role="status"></p>{{end}}
+{{if not $d.Owner}}<p id="copy-status" class="unseen" role="status"></p>
+<svg class="unseen" aria-hidden="true">
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 3.5h4M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>{{end}}
 {{else if $d.Query}}<p>{{.T "No notes match your search."}}</p>
 {{else}}<p>{{.T "No notes yet."}}{{if not $d.Owner}} {{.T "Write one here, or ask your AI model to save it after connecting it with a token."}}{{end}}</p>{{end}}
 {{template "pager" .}}{{end}}

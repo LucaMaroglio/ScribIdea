@@ -26,23 +26,26 @@
     };
 
     document.querySelectorAll('button[data-copy]').forEach((button) => {
-        const label = button.textContent;
+        const tip = button.dataset.tip;
+        const icon = button.querySelector('use');
         let timer;
+        const show = (text, name, state) => {
+            button.dataset.tip = text;
+            icon.setAttribute('href', name);
+            button.classList.remove('done', 'failed');
+            if (state) button.classList.add(state);
+            if (status) status.textContent = state ? text : '';
+        };
         button.hidden = false;
         button.addEventListener('click', async () => {
-            let text = button.dataset.done;
             try {
                 await copy(button.dataset.copy);
+                show(button.dataset.done, '#i-check', 'done');
             } catch (_) {
-                text = button.dataset.failed;
+                show(button.dataset.failed, '#i-close', 'failed');
             }
-            button.textContent = text;
-            if (status) status.textContent = text;
             clearTimeout(timer);
-            timer = setTimeout(() => {
-                button.textContent = label;
-                if (status) status.textContent = '';
-            }, 2000);
+            timer = setTimeout(() => show(tip, '#i-copy', ''), 2000);
         });
     });
 })();
