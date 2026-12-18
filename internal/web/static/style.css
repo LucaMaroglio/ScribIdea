@@ -25,10 +25,10 @@ header::after { content: ""; display: block; height: 3px; background: linear-gra
 .bar nav a:hover { color: #2fe0cc; }
 .bar nav a[aria-current] { border-color: #f80480; font-weight: 600; }
 .brand { display: flex; align-items: center; gap: .5rem; }
-/* Come nel sito, con i colori del tema scuro: qui l'intestazione è sempre scura. */
+/* Come nel sito ma più piccola, con i colori del tema scuro: qui l'intestazione è sempre scura. */
 .wordmark { font-weight: 800; letter-spacing: -.01em; line-height: 1.2; white-space: nowrap; }
-.wordmark .scrib { font-size: 1.3rem; color: #fff; }
-.wordmark .idea { font-size: 1.7rem; background: linear-gradient(90deg, #247790 0%, #4ecfeb 43%, #8a9cd8 72%, #ca1496 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wordmark .scrib { font-size: 1.1rem; color: #fff; }
+.wordmark .idea { font-size: 1.4rem; background: linear-gradient(90deg, #247790 0%, #4ecfeb 43%, #8a9cd8 72%, #ca1496 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .sep { width: 1px; height: 1.2rem; background: #3b6070; }
 .sep:last-child { display: none; }
 .out { margin-left: auto; display: flex; align-items: center; gap: .75rem; }
