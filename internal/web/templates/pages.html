@@ -12,7 +12,7 @@
 <body>
 <header>
 <div class="bar">
-<a class="brand" href="/"><img src="/static/logo.svg" alt="" width="36" height="36">ScribIdea</a>
+<a class="brand" href="/" aria-label="ScribIdea"><img src="/static/logo.svg" alt="" width="36" height="36"><span class="wordmark"><span class="scrib">Scrib</span><span class="idea">Idea</span></span></a>
 {{if and .User (eq .User.Status "active")}}<nav>
 <a href="/"{{if .Current "/"}} aria-current="page"{{end}}>{{.T "Notes"}}</a>
 <a href="/trash"{{if .Current "/trash"}} aria-current="page"{{end}}>{{.T "Trash"}}</a>
