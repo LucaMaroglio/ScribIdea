@@ -96,8 +96,8 @@ code, pre { font-family: var(--mono); font-size: .9em; }
 
 /* Nome del prodotto con i colori del logo */
 .wordmark { font-weight: 800; letter-spacing: -.01em; }
-.wordmark .scrib { color: var(--brand-scrib); }
-.wordmark .idea { background: var(--idea); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wordmark .scrib { font-size: 1.3rem; color: var(--brand-scrib); }
+.wordmark .idea { font-size: 1.7rem; background: var(--idea); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* ---------- Pulsanti ---------- */
 .btn {
@@ -175,6 +175,7 @@ code, pre { font-family: var(--mono); font-size: .9em; }
 .eyebrow:hover { color: #fff; background: rgba(255, 255, 255, .18); }
 .eyebrow b { color: #ff8fd0; }
 .hero h1 { color: #fff; font-size: clamp(2.3rem, 5.4vw, 4rem); font-weight: 800; letter-spacing: -.02em; margin-bottom: .35em; }
+.hero h1:lang(it) { font-size: clamp(2.1rem, 4.7vw, 3.4rem); } /* lo slogan italiano è più lungo */
 .hero h1 .hl { background: linear-gradient(90deg, var(--teal), var(--cyan) 45%, #c9a4ff 75%, #ff8fd0); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero .lead { font-size: clamp(1.05rem, 1.8vw, 1.25rem); color: #d2ecf0; max-width: 740px; margin: 0 auto 32px; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
